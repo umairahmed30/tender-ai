@@ -1,0 +1,9 @@
+.venv/
+data/
+__pycache__/
+*.db
+
+.ruff_cache/
+.pytest_cache/
+.env
+/sample.json
