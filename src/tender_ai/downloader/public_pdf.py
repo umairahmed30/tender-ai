@@ -1,0 +1,650 @@
+"""Resolve public tender links to relevant PDFs without crawling whole portals.
+
+Given the buyer link stored in a TED notice, this module follows only the
+links that look like tender documents (bounded depth, size and host checks),
+downloads selected files, and records an attachment manifest. It also knows
+how to resolve directory-style portals (EmPULIA, Consip, Sintel) to the
+specific tender page.
+"""
+
+import hashlib
+import ipaddress
+import json
+import re
+import socket
+import subprocess
+import zipfile
+from contextlib import contextmanager
+from html.parser import HTMLParser
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from urllib.parse import quote, unquote, urldefrag, urljoin, urlsplit
+
+import requests
+
+from tender_ai.downloader.bid_files import PACKAGE, extract_selected, selection
+from tender_ai.downloader.portals import sintel
+from tender_ai.downloader.tender_directory import directory_section, resolve, resolve_consip, resolve_empulia
+
+# Link text that opens a sub-page listing the formal tender documents.
+DOCUMENT_LIST = re.compile(
+    r"documentazione.di.gara|documenti.di.gara|tender.documents|procurement.documents", re.I
+)
+
+
+class Links(HTMLParser):
+    """Collect candidate links, download buttons and checksums from a page.
+
+    `items` is a list of (href, label) pairs. `downloads` maps JavaScript-style
+    download buttons to the real filename, and `checksums` stores SHA-256
+    values published next to those buttons.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.items = []
+        self.anchor = None
+        self.row = None
+        self.downloads = {}
+        self.checksums = {}
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        # Attachment tables on some portals mark rows with this class.
+        if tag == "tr" and "searchable_docatt_all_tr" in (attrs.get("class") or "").split():
+            self.row = []
+        if tag == "a":
+            href = attrs.get("href") or ""
+            self.anchor = [href, attrs.get("title") or ""]
+            # Some portals put the filename in the surrounding table row.
+            if self.row and href.startswith("/fs_public_action?do=download_document&"):
+                self.anchor[1] = " ".join(self.row)
+                self.downloads[href] = self.row[-2] if len(self.row) >= 3 else self.row[-1]
+        if tag == "label" and "Attach_label" in (attrs.get("class") or "").split():
+            # Build the real download URL from the button's JavaScript arguments
+            # instead of executing JavaScript in a browser.
+            match = re.search(
+                r"window\.open\(\s*'([^']+/DisplayAttach\.ASP\?[^']*TECHVALUE=)'\s*\+\s*"
+                r"escape\('([^']+)'\)\s*\+\s*'(&FORMAT=[^']*)'",
+                attrs.get("onclick") or "",
+                re.I,
+            )
+            if match:
+                href = match[1] + quote(match[2], safe="@*_+-./") + match[3]
+                name = match[2].split("*", 1)[0]
+                self.downloads[href] = name
+                checksum = re.search(r"\*SHA256\*([0-9a-f]{64})\*", match[2], re.I)
+                if checksum:
+                    self.checksums[href] = checksum[1].lower()
+                self.items.append((href, name))
+            elif "Report/CSV_LOTTI.asp" in (attrs.get("onclick") or ""):
+                # This button needs a separate portal action; flag for review.
+                self.items.append(("", "Lot spreadsheet requires a separate portal action"))
+            else:
+                self.items.append(("", "Unrecognized attachment button"))
+
+    def handle_data(self, text):
+        if self.row is not None and text.strip():
+            self.row.append(text.strip())
+        if self.anchor:
+            self.anchor[1] += " " + text
+
+    def handle_endtag(self, tag):
+        if tag == "tr":
+            self.row = None
+        if tag == "a" and self.anchor:
+            self.items.append(self.anchor)
+            self.anchor = None
+
+
+@contextmanager
+def public_get(session, url, headers):
+    """GET a public URL with basic SSRF protection and manual redirects.
+
+    Only http(s), standard ports and globally routable hosts are allowed, so a
+    malicious document link cannot make the scraper read internal services.
+    Redirects are followed manually up to five times.
+    """
+    for _ in range(5):
+        parts = urlsplit(url)
+        if (
+            parts.scheme not in ("http", "https")
+            or not parts.hostname
+            or parts.username
+            or parts.password
+            or parts.port not in (None, 80, 443)
+        ):
+            raise ValueError("Invalid public document URL")
+        addresses = socket.getaddrinfo(parts.hostname, parts.port or 443, type=socket.SOCK_STREAM)
+        if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
+            raise ValueError("Document host is not public")
+        with session.get(
+            url, headers=headers, timeout=(6, 18), stream=True, allow_redirects=False
+        ) as response:
+            if response.is_redirect:
+                url = urljoin(url, response.headers["Location"])
+                continue
+            response.raise_for_status()
+            yield response
+            return
+    raise ValueError("Too many redirects")
+
+
+def discover(url, folder, headers, report, notice=None):
+    """Find and download the relevant documents linked from a buyer page.
+
+    Yields each saved path. `report` receives human-readable progress and
+    review notes. `notice` is the raw TED notice used to disambiguate
+    directory portals that only have a generic homepage link.
+    """
+    with requests.Session() as session:
+        discovery = BuyerDiscovery(folder, headers, report, notice, session, url)
+        yield from discovery.crawl(url)
+
+
+class BuyerDiscovery:
+    """Keep the queue and attachment inventory separate for each buyer page."""
+
+    def __init__(self, folder, headers, report, notice, session, url):
+        self.folder = folder
+        self.headers = headers
+        self.report = report
+        self.notice = notice
+        self.session = session
+        # Breadth-first queue of (url, depth); depth limits how far we follow links.
+        self.queue = [(url, 0)]
+        self.seen = set()
+        self.listed = {}
+        self.saved_links = {}
+        self.review = []
+        self.labels = {}
+        self.filenames = {}
+        self.submissions = {}
+        self.extracted_files = {}
+        self.inventory_key = hashlib.sha256(url.encode()).hexdigest()[:12]
+
+    def crawl(self, url):
+        """Visit the buyer pages and record what was saved or needs review."""
+        if not self._resolve_start(url):
+            return
+        # Bounded crawl: at most ~16 pages, increasing slightly with the number
+        # of discovered attachments, so we never mirror an entire portal.
+        while self.queue and len(self.seen) < 16 + min(len(self.listed), 150):
+            link, depth = self.queue.pop(0)
+            if link in self.seen:
+                continue
+            self.seen.add(link)
+            try:
+                yield from self._fetch(link, depth)
+            except (
+                ValueError,
+                OSError,
+                requests.RequestException,
+                zipfile.BadZipFile,
+                RuntimeError,
+                subprocess.TimeoutExpired,
+            ) as exc:
+                if link in self.listed:
+                    self.listed[link]["reason"] = str(exc)
+                self.report(f"Needs review: {link}: {exc}")
+        if self.queue:
+            self.report("Needs review: link limit reached; remaining attachments need review")
+        self._write_manifest(url)
+
+    def _resolve_start(self, url):
+        source = urlsplit(url)
+
+        # Some TED links point at a portal homepage, not the tender itself.
+        # Resolve those to the specific tender page before following links.
+        if source.hostname == "www.empulia.it" and source.path.lower().endswith("/home.aspx"):
+            matched = resolve_empulia(self.session, self.notice or {}, self.headers, public_get)
+            if not matched:
+                self.report("Needs review: no unique EmPULIA match for buyer, subject and deadline")
+                return False
+            self.report(f"Matched EmPULIA tender: {matched}")
+            self.queue = [(matched, 0)]
+        elif source.hostname == "www.acquistinretepa.it":
+            matched = resolve_consip(self.session, self.notice or {}, self.headers, public_get)
+            if matched:
+                self.report(f"Matched Consip tender: {matched}")
+                self.queue = [(matched, 0)]
+        elif sintel.is_directory(url):
+            matched = sintel.saved_detail(self.folder / f"attachments-{self.inventory_key}.json")
+            if not matched:
+                matched = sintel.search(self.session, self.notice, self.headers, public_get)
+            if not matched:
+                self.report("Needs review: no unique Sintel match for title, buyer and deadline")
+                return False
+            self.queue = [(matched, 0)]
+
+        return True
+
+    def _fetch(self, link, depth):
+
+        # Download cache: one deterministic filename per URL plus metadata
+        # used for conditional requests (ETag/Last-Modified).
+        key = hashlib.sha256(link.encode()).hexdigest()[:16]
+        dest = self.folder / f"buyer-{key}.pdf"
+        meta = dest.with_suffix(".json")
+        request_headers = dict(self.headers)
+        cached = dest if dest.exists() else dest.with_suffix(".docx")
+        expected = self.listed.get(link, {}).get("sha256")
+        # A matching checksum proves the cached copy is still current.
+        if expected and cached.is_file() and hashlib.sha256(cached.read_bytes()).hexdigest() == expected:
+            self.listed[link].update(status="saved", path=str(cached))
+            self.saved_links[link] = str(cached)
+            yield cached
+            return
+
+        # Otherwise ask the server whether the cached copy changed.
+        if (
+            link not in self.submissions
+            and not expected
+            and cached.exists()
+            and meta.exists()
+            and selection(self.labels.get(link, "") + " " + unquote(urlsplit(link).path.split("/")[-1]))[0]
+            == "selected"
+        ):
+            try:
+                info = json.loads(meta.read_text())
+            except (ValueError, OSError):
+                info = {}
+            if info.get("etag"):
+                request_headers["If-None-Match"] = info["etag"]
+            elif info.get("modified"):
+                request_headers["If-Modified-Since"] = info["modified"]
+        parts = urlsplit(link)
+        # Some portals expose the document tab through an AJAX endpoint.
+        public_tab = (parts.hostname or "").endswith(".acquistitelematici.it") and re.fullmatch(
+            r"/tender-docs/\d+", parts.path
+        )
+        if public_tab:
+            request_headers["X-Requested-With"] = "XMLHttpRequest"
+        # Sintel attachments must be fetched by posting the portal form.
+        if link in self.submissions:
+            request = self.session.post(
+                sintel.DETAIL,
+                data=self.submissions[link],
+                headers=self.headers,
+                timeout=(6, 45),
+                stream=True,
+                allow_redirects=False,
+            )
+        else:
+            request = public_get(self.session, link, request_headers)
+        with request as response:
+            if link in self.submissions:
+                response.raise_for_status()
+                if response.is_redirect:
+                    raise ValueError("Sintel attachment redirected")
+
+            # 304: cached copy is still valid.
+            if response.status_code == 304 and cached.is_file():
+                self.report(f"Unchanged document: {link}")
+                if link in self.listed:
+                    self.listed[link].update(status="saved", path=str(cached))
+                self.saved_links[link] = str(cached)
+                yield cached
+                return
+
+            # Sniff the first chunk to distinguish files from HTML pages.
+            chunks = response.iter_content(16384)
+            first = next(chunks, b"")
+            signed = ".pdf.p7m" in unquote(link + response.headers.get("Content-Disposition", "")).lower()
+            archive = first.startswith(b"PK\x03\x04")
+            listed_file = link in self.listed
+            if first.startswith(b"%PDF-") or archive or signed or listed_file:
+                yield from self._save_file(link, dest, response, first, chunks, signed, archive)
+                return
+            self._read_page(link, depth, public_tab, response, first, chunks)
+
+    def _save_file(self, link, dest, response, first, chunks, signed, archive):
+        listed_file = link in self.listed
+        meta = dest.with_suffix(".json")
+        if (
+            not first
+            or b"<html" in first[:2048].lower()
+            or "text/html" in response.headers.get("Content-Type", "").lower()
+        ):
+            raise ValueError("Attachment link returned an empty or HTML response")
+
+        # Decide from the portal label, URL and filename.
+        filename = unquote(urlsplit(response.url).path.split("/")[-1])
+        description = " ".join(
+            (self.labels.get(link, ""), filename, response.headers.get("Content-Disposition", ""))
+        )
+        decision, reason = selection(description)
+        if decision != "selected" and not archive:
+            self.report(f"{'Needs review' if decision == 'review' else 'Skipped'}: {link}: {reason}")
+            return
+
+        # Stream the download to a temporary file (size capped).
+        self.folder.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=self.folder, delete=False) as out:
+            tmp = Path(out.name)
+        try:
+            with tmp.open("wb") as out:
+                out.write(first)
+                for chunk in chunks:
+                    if out.tell() + len(chunk) > 50_000_000:
+                        raise ValueError("PDF exceeds 50 MB")
+                    out.write(chunk)
+
+            # Verify against the buyer's published checksum.
+            if listed_file and self.listed[link].get("sha256"):
+                if hashlib.sha256(tmp.read_bytes()).hexdigest() != self.listed[link]["sha256"]:
+                    raise ValueError("Buyer checksum mismatch")
+
+            # ZIP: either a single Office document or a package
+            # of tender files. Nested packages are filtered.
+            if archive:
+                yield from self._save_archive(tmp, link, dest, response, decision, reason)
+                return
+
+            # Signed .p7m: verify and keep the inner PDF.
+            if signed and not first.startswith(b"%PDF-"):
+                result = subprocess.run(
+                    ["openssl", "cms", "-verify", "-noverify", "-binary", "-inform", "DER", "-in", str(tmp)],
+                    capture_output=True,
+                    timeout=30,
+                )
+                if result.returncode or not result.stdout.startswith(b"%PDF-"):
+                    raise ValueError("Signed file did not contain a verified PDF")
+                tmp.write_bytes(result.stdout)
+
+            # A listed file may be a .docx/.xlsx that does not
+            # start with the ZIP signature after all (or an
+            # unsupported extension); preserve a safe suffix.
+            if listed_file and not signed and not first.startswith(b"%PDF-"):
+                if self.filenames.get(link, "").lower().endswith((".pdf", ".docx", ".xlsx")):
+                    raise ValueError("Unexpected attachment format")
+                extension = Path(self.filenames.get(link, unquote(urlsplit(link).path))).suffix.lower()
+                dest = dest.with_suffix(extension if re.fullmatch(r"\.[a-z0-9]{1,8}", extension) else ".bin")
+            tmp.replace(dest)
+        finally:
+            tmp.unlink(missing_ok=True)
+        meta.write_text(
+            json.dumps(
+                dict(
+                    url=link,
+                    etag=response.headers.get("ETag"),
+                    modified=response.headers.get("Last-Modified"),
+                )
+            )
+        )
+        self.report(f"Saved buyer document from {link}")
+        if listed_file:
+            self.listed[link].update(status="saved", path=str(dest))
+        self.saved_links[link] = str(dest)
+        yield dest
+
+    def _save_archive(self, tmp, link, dest, response, decision, reason):
+        listed_file = link in self.listed
+        meta = dest.with_suffix(".json")
+        key = dest.stem.removeprefix("buyer-")
+        with zipfile.ZipFile(tmp) as bundle:
+            office = next(
+                (
+                    ext
+                    for marker, ext in (("word/document.xml", ".docx"), ("xl/workbook.xml", ".xlsx"))
+                    if marker in bundle.namelist()
+                ),
+                None,
+            )
+            if "mimetype" in bundle.namelist() and "content.xml" in bundle.namelist():
+                if bundle.getinfo("mimetype").file_size < 128:
+                    office = {
+                        b"application/vnd.oasis.opendocument.text": ".odt",
+                        b"application/vnd.oasis.opendocument.spreadsheet": ".ods",
+                    }.get(bundle.read("mimetype"), office)
+            if office:
+                # A bare .docx/.xlsx/.odt disguised as a ZIP.
+                if decision != "selected":
+                    self.report(f"Needs review: {link}: {reason}")
+                    return
+                word = dest.with_suffix(office)
+                tmp.replace(word)
+                meta.write_text(
+                    json.dumps(
+                        dict(
+                            url=link,
+                            etag=response.headers.get("ETag"),
+                            modified=response.headers.get("Last-Modified"),
+                        )
+                    )
+                )
+                self.report(f"Saved application document from {link}")
+                if listed_file:
+                    self.listed[link].update(status="saved", path=str(word))
+                self.saved_links[link] = str(word)
+                yield word
+                return
+
+            # A real tender package: extract only relevant members.
+            extracted = []
+
+            def report_member(message):
+                if listed_file and message.startswith("Needs review:"):
+                    self.listed[link].setdefault("review_members", []).append(message)
+                self.report(message)
+
+            member_names = {}
+            if listed_file:
+                self.listed[link]["member_names"] = member_names
+            for path in extract_selected(
+                bundle, self.folder, key, report_member, self.extracted_files, member_names
+            ):
+                extracted.append(str(path))
+                yield path
+            if not extracted:
+                raise ValueError("No usable bidding documents in ZIP")
+            if listed_file:
+                self.listed[link].update(status="saved", files=extracted)
+                self.listed[link].pop("reason", None)
+
+    def _read_page(self, link, depth, public_tab, response, first, chunks):
+        # Not a file: treat it as a page and look for document links.
+        if depth >= 2 or not (
+            public_tab
+            or "html" in response.headers.get("Content-Type", "").lower()
+            or b"<html" in first.lower()
+        ):
+            return
+        body = bytearray(first)
+        for chunk in chunks:
+            if len(body) + len(chunk) > 2_000_000:
+                raise ValueError("Buyer page exceeds 2 MB")
+            body.extend(chunk)
+        if b"<title>human verification</title>" in body.lower():
+            self.report(f"Needs review: human verification required: {link}")
+            return
+
+        # A homepage link needs directory matching to find the tender.
+        parts = urlsplit(response.url)
+        if (
+            parts.path.rstrip("/").lower() in ("", "/index.html", "/home", "/portalegare/index.php")
+            and not parts.query
+        ):
+            matched = resolve(self.session, response.url, self.notice, self.headers, public_get)
+            if matched:
+                self.report(f"Matched buyer directory entry: {matched}")
+                self.queue.append((matched, 0))
+            else:
+                self.report(f"Needs review: no confirmed tender on buyer homepage: {link}")
+            return
+
+        parser = Links()
+        markup = body.decode(response.encoding or "utf-8", errors="replace")
+        # The public document tab may wrap its HTML in JSON.
+        if public_tab and markup.lstrip().startswith("{"):
+            markup = json.loads(markup).get("html", "")
+
+        # Sintel exposes attachments as form buttons, not plain links.
+        if link.startswith(sintel.DETAIL + "?id="):
+            self._queue_sintel(link, markup, depth)
+            return
+        directory = (parts.hostname, parts.path.rstrip("/"))
+        if directory in {
+            ("www.polimi.it", "/imprese/bandi-per-le-imprese/bandi-di-gara"),
+            ("www.ags.vr.it", "/avvisi-e-bandi"),
+        }:
+            section = directory_section(parts.hostname, markup, self.notice)
+            if not section:
+                self.report(f"Needs review: no unique tender on {link}")
+                return
+            if parts.hostname == "www.polimi.it":
+                self.queue.append((urljoin(response.url, section), 0))
+                return
+            markup = section
+
+        # Normal HTML page: classify every candidate attachment.
+        parser.feed(markup)
+        if parts.hostname == "www.provincia.treviso.it" and "/bandi-sua/" in parts.path:
+            # The surrounding site menu includes unrelated planning and hiring documents.
+            attachments = {
+                href: label.strip()
+                for href, label in parser.items
+                if "collection=bando_sua_allegati_" in href
+                and urlsplit(urljoin(response.url, href)).netloc == parts.netloc
+            }
+            plain = {
+                name.casefold().replace(".pdf", "pdf")
+                for name in attachments.values()
+                if name.lower().endswith(".pdf")
+            }
+            parser.downloads = {}
+            for href, name in attachments.items():
+                base = name.casefold().removesuffix(".p7m").replace(".pdf", "pdf")
+                if not (name.lower().endswith(".p7m") and base in plain):
+                    parser.downloads[href] = name
+            parser.items = list(parser.downloads.items())
+        if parts.hostname == "www.consip.it":
+            # Keep existing readable file paths when the signed copy has identical contents.
+            parser.items.sort(key=lambda item: "/documentazione_firmata/" in item[0])
+        self._queue_links(parser, response, parts, public_tab, depth, link)
+
+    def _queue_sintel(self, link, markup, depth):
+        if not sintel.confirms_detail(markup, self.notice):
+            self.report(f"Needs review: Sintel page identity mismatch at {link}")
+            return
+        self.report(f"Matched Sintel tender: {link}")
+        forms = sintel.Forms()
+        forms.feed(markup)
+        if not forms.buttons:
+            self.report("Needs review: no public Sintel attachment buttons")
+        for name, fields, button in forms.buttons:
+            target = link + "#" + quote(name, safe="")
+            if target in self.listed:
+                target += "-" + button
+            decision, reason = selection(name)
+            if decision == "review" and PACKAGE.search(name) and name.lower().endswith(".zip"):
+                decision = "selected"
+            entry = dict(name=name, url=link, status=decision, reason=reason)
+            self.listed[target] = entry
+            if decision == "selected":
+                entry.update(status="review", reason="Download pending")
+                self.submissions[target] = fields + [(button, button)]
+                self.labels[target] = self.filenames[target] = name
+                self.queue.append((target, depth + 1))
+
+    def _queue_links(self, parser, response, parts, public_tab, depth, link):
+        for href, label in parser.items:
+            if parts.hostname == "www.polimi.it" and not urlsplit(href).path.startswith("/fileadmin/"):
+                continue
+            if parts.hostname == "www.consip.it" and not href.startswith("/sites/default/files/bandi/"):
+                continue
+            if not href:
+                if label in (
+                    "Unrecognized attachment button",
+                    "Lot spreadsheet requires a separate portal action",
+                ):
+                    self.review.append(label)
+                    self.report(f"Needs review: {label} on {link}")
+                continue
+            target = urldefrag(urljoin(response.url, href)).url
+            if urlsplit(target).scheme not in ("http", "https"):
+                continue
+
+            # Files exposed by the portal's document tab are trusted
+            # even when their URL has no useful filename.
+            listed_file = (
+                public_tab
+                and urlsplit(target).netloc == parts.netloc
+                and urlsplit(target).path.startswith(
+                    ("/tender/moduli/", "/tender/documenti/", "/uploads/tender/")
+                )
+            )
+            name = unquote(urlsplit(target).path.split("/")[-1])
+
+            # JavaScript download buttons: use the label from the page.
+            if href in parser.downloads:
+                empulia_file = (
+                    parts.hostname == "www.empulia.it"
+                    and target.startswith(
+                        "https://eproc.empulia.it/application/CTL_Library/functions/field/DisplayAttach.ASP?"
+                    )
+                    and href in parser.checksums
+                )
+                if urlsplit(target).netloc != parts.netloc and not empulia_file:
+                    self.report(f"Needs review: external attachment button on {link}")
+                    continue
+                listed_file = True
+                name = parser.downloads[href]
+                self.filenames[target] = name
+
+            # Classify and decide whether to enqueue and download.
+            decision, reason = selection(name + " " + label)
+            document_list = (
+                depth == 0 and DOCUMENT_LIST.search(label) and urlsplit(target).hostname == parts.hostname
+            )
+            package = PACKAGE.search(label + " " + name) and name.lower().endswith(".zip")
+            attachment = listed_file or re.search(r"\.(pdf|p7m|docx?|xlsx?|rtf|zip|xml)$", name, re.I)
+            if attachment:
+                entry = self.listed.setdefault(target, dict(name=name or label, url=target, status="review"))
+                if href in parser.checksums:
+                    entry["sha256"] = parser.checksums[href]
+                if decision != "selected" and not package:
+                    if entry["status"] == "review" and target not in self.saved_links:
+                        entry.update(status=decision, reason=reason)
+                    continue
+                entry.update(status="review", reason="Download pending")
+                if target in self.saved_links:
+                    entry.update(status="saved", path=self.saved_links[target])
+            if (
+                not attachment
+                and decision == "review"
+                and re.search(r"allegato|attachment|download", label, re.I)
+                and not document_list
+            ):
+                self.report(f"Needs review: {label.strip()} ({target})")
+            if decision == "selected" or package or document_list:
+                if target not in self.seen and all(t != target for t, _ in self.queue):
+                    self.labels[target] = label
+                    self.queue.append((target, depth + 1))
+
+    def _write_manifest(self, url):
+
+        # Persist a manifest of every listed attachment and its final status.
+        # check_documents.py and brief_tenders.py read this later.
+        if self.listed:
+            self.folder.mkdir(parents=True, exist_ok=True)
+            entries = list(self.listed.values())
+            for entry in entries:
+                if entry["status"] == "saved":
+                    entry.pop("reason", None)
+            saved = sum(e["status"] == "saved" for e in entries)
+            for entry in entries:
+                if entry["status"] == "review":
+                    self.report(
+                        f"Needs review: {entry['name']}: {entry.get('reason', 'download incomplete')}"
+                    )
+            manifest = self.folder / f"attachments-{self.inventory_key}.json"
+            with NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.folder, delete=False) as tmp:
+                json.dump(
+                    dict(page=url, listed=len(entries), saved=saved, attachments=entries, review=self.review),
+                    tmp,
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            Path(tmp.name).replace(manifest)
+            self.report(f"Public download links: {saved}/{len(entries)} saved")
