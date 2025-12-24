@@ -1,0 +1,42 @@
+[
+  {
+    "group": "Buyer PDF",
+    "file": "data/docs/857526-2026/buyer-71e2ac5a291bfd38-87d236d21b1f.pdf",
+    "expected": {"cpv": ["30199770-8", 11], "contract_value": ["2610000000", 14], "guarantee": ["0.5%", 30]}
+  },
+  {
+    "group": "Buyer PDF",
+    "file": "data/docs/858789-2026/buyer-3c62ee03948f907e.pdf",
+    "expected": {"cpv": ["71631450-9", 9]}
+  },
+  {
+    "group": "Buyer PDF",
+    "file": "data/docs/860824-2026/disciplinare-di-gara.pdf",
+    "expected": {"cpv": ["71240000-2", 9], "contract_value": ["387715.30", 12]}
+  },
+  {
+    "group": "Buyer PDF",
+    "file": "data/docs/865730-2026/buyer-ba44c0297b502dbb.pdf",
+    "expected": {"cpv": ["38400000-9", 11], "guarantee": ["2%", 21], "deadline": ["2027-02-02 15:00", 25]}
+  },
+  {
+    "group": "Buyer PDF",
+    "file": "data/docs/861358-2026/1668_Allegato_3.pdf",
+    "expected": {"cpv": ["33692300-0", 10]}
+  },
+  {
+    "group": "Compressed scan",
+    "file": "data/benchmarks/scans/860824-12.jpg",
+    "expected": {"contract_value": ["387715.30", 1]}
+  },
+  {
+    "group": "Compressed scan",
+    "file": "data/benchmarks/scans/865730-25.jpg",
+    "expected": {"deadline": ["2027-02-02 15:00", 1]}
+  },
+  {
+    "group": "Compressed scan",
+    "file": "data/benchmarks/scans/861358-10.jpg",
+    "expected": {"cpv": ["33692300-0", 1]}
+  }
+]

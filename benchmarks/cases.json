@@ -1,0 +1,92 @@
+[
+  {
+    "group": "Buyer PDF",
+    "file": "data/docs/857524-2026/disciplinare-di-gara-rev.01.pdf",
+    "expected": {
+      "deadline": ["2027-01-11 12:00", 18],
+      "contract_value": ["695250.01", 7],
+      "cpv": ["79620000-6", 7],
+      "guarantee": ["2%", 16]
+    }
+  },
+  {
+    "group": "Buyer PDF",
+    "file": "data/docs/857524-2026/attachments/306e255206291d49/bando-rev.01.pdf",
+    "expected": {
+      "deadline": ["2027-12-11 12:00", 4],
+      "contract_value": ["695250.01", 2],
+      "cpv": ["79620000-6", 2]
+    }
+  },
+  {
+    "group": "Buyer PDF",
+    "file": "data/docs/861354-2026/buyer-9b806052675cae23.pdf",
+    "expected": {
+      "deadline": ["2027-01-25 12:00", 21],
+      "contract_value": ["5660755.02", 10],
+      "cpv": ["63712700-0", 8],
+      "duration": ["48 mesi", 9],
+      "guarantee": ["2%", 18]
+    }
+  },
+  {
+    "group": "Buyer PDF",
+    "file": "data/docs/861942-2026/buyer-a9127b0739c4ee9f.pdf",
+    "expected": {
+      "deadline": ["2027-01-29 18:00", 5],
+      "cpv": ["63110000-3", 2]
+    }
+  },
+  {
+    "group": "Buyer PDF",
+    "file": "data/docs/861749-2026/buyer-ece7bfb84458bab7.pdf",
+    "expected": {
+      "contract_value": ["12168000", 2],
+      "cpv": ["34121000-1", 1]
+    }
+  },
+  {
+    "group": "Buyer PDF",
+    "file": "data/docs/861749-2026/buyer-7acc68bf563dd444.pdf",
+    "expected": {
+      "contract_value": ["12168000", 13],
+      "cpv": ["34121000-1", 10]
+    }
+  },
+  {
+    "group": "Buyer PDF",
+    "file": "data/docs/858103-2026/buyer-fed821e1f55665db.pdf",
+    "expected": {
+      "deadline": ["2027-01-31 12:00", 20],
+      "cpv": ["72261000-2", 9]
+    }
+  },
+  {
+    "group": "Simulated scan",
+    "file": "data/ocr-demo/blurred-scan.pdf",
+    "expected": {
+      "contract_value": ["5660755.02", 1],
+      "cpv": ["63712700-0", 1],
+      "deadline": ["2027-01-25 12:00", 2]
+    }
+  },
+  {
+    "group": "Simulated scan",
+    "file": "data/ocr-demo/shadowed-deadline.jpg",
+    "expected": {"deadline": ["2027-01-11 12:00", 1]}
+  },
+  {
+    "group": "Fictional text",
+    "file": "examples/ai_demo.txt",
+    "expected": {
+      "deadline": ["2027-03-19 14:30", 1],
+      "contract_value": ["450000", 1],
+      "cpv": ["79620000-6", 1]
+    }
+  },
+  {
+    "group": "Fictional text",
+    "file": "benchmarks/questions.txt",
+    "expected": {"deadline": null, "contract_value": null}
+  }
+]
