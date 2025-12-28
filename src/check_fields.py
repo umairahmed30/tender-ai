@@ -1,6 +1,6 @@
-"""Command launcher. See src/tender_ai/reports/check_fields.py for the implementation."""
+"""Compatibility launcher for tender.py check-fields."""
 
-from tender_ai.reports.check_fields import main
+from tender_ai.cli import run
 
 if __name__ == "__main__":
-    main()
+    run("check-fields")

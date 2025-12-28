@@ -8,15 +8,18 @@ and regenerates the coverage report. Run it once or daily with --daily.
 import argparse
 import hashlib
 import json
+import logging
 import os
 import time
 from pathlib import Path
 
-from tender_ai.config import DB_PATH, PROJECT_ROOT
-from tender_ai.database import database
+from tender_ai.core.config import DB_PATH, PROJECT_ROOT
+from tender_ai.database.connection import database
 from tender_ai.downloader.collect_batch import collect, run_batch
 from tender_ai.downloader.tender_directory import notice_context
 from tender_ai.reports.check_documents import coverage
+
+logger = logging.getLogger(__name__)
 
 
 def previous_buyers():
@@ -93,7 +96,7 @@ def main():
             # In daily mode one bad portal should not stop the loop.
             if not args.daily:
                 raise
-            print(f"Refresh interrupted: {exc}", flush=True)
+            logger.error("Refresh interrupted: %s", exc)
         if not args.daily:
             return
         time.sleep(86400)

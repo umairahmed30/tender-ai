@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from tender_ai.config import MODELS_DIR
+from tender_ai.core.config import MODELS_DIR
 
 MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 REVISION = "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"

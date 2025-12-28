@@ -1,6 +1,6 @@
-"""Run the offline extraction benchmark from the project root."""
+"""Compatibility launcher for tender.py benchmark."""
 
-from tender_ai.reports.benchmark import main
+from tender_ai.cli import run
 
 if __name__ == "__main__":
-    main()
+    run("benchmark")

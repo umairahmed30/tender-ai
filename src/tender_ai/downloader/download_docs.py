@@ -12,8 +12,8 @@ import json
 import pathlib
 import sqlite3
 
-from tender_ai.config import DOCS_DIR
-from tender_ai.database import database
+from tender_ai.core.config import DOCS_DIR
+from tender_ai.database.connection import database
 from tender_ai.downloader.collect_batch import collect
 from tender_ai.downloader.notice_pdf import safe_folder
 from tender_ai.downloader.tender_directory import notice_context

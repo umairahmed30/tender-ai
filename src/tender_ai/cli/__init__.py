@@ -1,0 +1,46 @@
+"""Run Tender AI commands from the project root."""
+
+import argparse
+import sys
+from importlib import import_module
+
+from tender_ai.core.logging import configure_logging
+
+COMMANDS = {
+    "ingest": ("ingestion.ingest_ted", "main"),
+    "download": ("downloader.download_docs", "main"),
+    "collect": ("downloader.collect_batch", "cli"),
+    "refresh": ("services.refresh_app", "main"),
+    "setup-ai": ("ai.setup_ai", "install"),
+    "extract": ("extraction.extract", "main"),
+    "check-documents": ("reports.check_documents", "main"),
+    "check-extraction": ("reports.check_extraction", "main"),
+    "check-fields": ("reports.check_fields", "main"),
+    "brief": ("reports.brief_tenders", "main"),
+    "search": ("rag.search_pages", "main"),
+    "benchmark": ("evaluation.benchmark", "main"),
+}
+
+
+def run(command):
+    configure_logging()
+    module, entry = COMMANDS[command]
+    if command in {"ingest", "setup-ai"}:
+        description = {
+            "ingest": "Fetch one recent Italian notice from TED.",
+            "setup-ai": "Download and verify the local multilingual model.",
+        }
+        argparse.ArgumentParser(description=description[command]).parse_args()
+    return getattr(import_module("tender_ai." + module), entry)()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, epilog="Use COMMAND --help for options.")
+    parser.add_argument("command", choices=COMMANDS)
+    command = parser.parse_args(sys.argv[1:2]).command
+    original = sys.argv
+    try:
+        sys.argv = [f"{original[0]} {command}", *original[2:]]
+        return run(command)
+    finally:
+        sys.argv = original

@@ -1,6 +1,6 @@
-"""Command launcher. See src/tender_ai/downloader/collect_batch.py for the implementation."""
+"""Compatibility launcher for tender.py collect."""
 
-from tender_ai.downloader.collect_batch import cli
+from tender_ai.cli import run
 
 if __name__ == "__main__":
-    cli()
+    run("collect")

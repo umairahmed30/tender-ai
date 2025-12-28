@@ -4,8 +4,8 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageStat
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from tender_ai.extraction.document_text import Page, correct_lighting, sharpen_soft_text
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from tender_ai.document_processing.document_text import Page, correct_lighting, sharpen_soft_text
 from tender_ai.extraction.extract import candidates
 
 

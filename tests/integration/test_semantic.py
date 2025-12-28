@@ -4,10 +4,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
+from tender_ai.ai.setup_ai import FILES, FOLDER
 from tender_ai.extraction.extract import extract
-from tender_ai.extraction.setup_ai import FILES, FOLDER
 from tender_ai.reports.check_extraction import compare
 
 DEMO = ROOT / "examples/ai_demo.txt"
@@ -15,7 +15,7 @@ DEMO = ROOT / "examples/ai_demo.txt"
 
 class FallbackTests(unittest.TestCase):
     def test_missing_model_preserves_rules(self):
-        with patch("tender_ai.extraction.semantic.encoder", side_effect=FileNotFoundError):
+        with patch("tender_ai.ai.semantic.encoder", side_effect=FileNotFoundError):
             result = extract([DEMO], ai=True)
         self.assertEqual(result["ai"]["status"], "unavailable")
         self.assertEqual(result["fields"]["cpv"][0]["value"], "79620000-6")

@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from tender_ai.extraction.document_text import Page
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from tender_ai.document_processing.document_text import Page
 from tender_ai.extraction.extract import extract
 from tender_ai.extraction.verification import verify_fields
 
@@ -36,7 +36,7 @@ class VerificationTests(unittest.TestCase):
         self.assertIn("questionnaire", report["verification"]["eligibility"]["reasons"][0])
 
     def test_ai_suggestion(self):
-        with patch("tender_ai.extraction.semantic.encoder") as encoder:
+        with patch("tender_ai.ai.semantic.encoder") as encoder:
             encoder.return_value.classify.return_value = [("deadline", 0.9, 0.5)]
             report = self.sample("All proposals must reach us before 10 March 2027 at 13:00", ai=True)
         self.assertEqual(report["verification"]["deadline"]["status"], "review")

@@ -7,8 +7,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from tender_ai.reports.benchmark import evaluate, load_cases, score, totals
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from tender_ai.evaluation.benchmark import evaluate, load_cases, score, totals
 
 
 class BenchmarkTests(unittest.TestCase):
@@ -54,7 +54,7 @@ class BenchmarkTests(unittest.TestCase):
             "fields": {"deadline": []},
             "ai": {"status": "disabled"},
         }
-        with patch("tender_ai.reports.benchmark.extract", return_value=empty):
+        with patch("tender_ai.evaluation.benchmark.extract", return_value=empty):
             rows, skipped = evaluate([case, dict(case, file=__file__ + ".absent")], False)
         self.assertEqual(rows[0]["outcome"], "unreadable")
         self.assertEqual(len(skipped), 1)

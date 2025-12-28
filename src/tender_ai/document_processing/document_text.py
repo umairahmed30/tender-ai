@@ -14,7 +14,7 @@ from zipfile import BadZipFile
 
 from PIL import Image, ImageChops, ImageFilter, ImageMath, ImageOps, ImageStat
 
-from tender_ai.config import OCR_ROOT
+from tender_ai.core.config import OCR_ROOT
 
 IMAGES = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}
 OFFICE = {".doc", ".docx", ".rtf", ".odt", ".xls", ".xlsx", ".ods"}

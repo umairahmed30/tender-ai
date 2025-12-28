@@ -1,6 +1,6 @@
-"""Command launcher. See src/tender_ai/reports/brief_tenders.py for the implementation."""
+"""Compatibility launcher for tender.py brief."""
 
-from tender_ai.reports.brief_tenders import main
+from tender_ai.cli import run
 
 if __name__ == "__main__":
-    main()
+    run("brief")

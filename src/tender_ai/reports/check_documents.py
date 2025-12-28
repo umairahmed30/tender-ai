@@ -19,8 +19,8 @@ from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
 
-from tender_ai.config import DATA_DIR, DOCS_DIR
-from tender_ai.database import database
+from tender_ai.core.config import DATA_DIR, DOCS_DIR
+from tender_ai.database.connection import database
 from tender_ai.downloader.bid_files import normalize, selection
 from tender_ai.downloader.notice_pdf import safe_folder
 

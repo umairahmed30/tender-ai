@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from tender_ai.extraction.setup_ai import FOLDER
+from tender_ai.ai.setup_ai import FOLDER
 
 # Compare each passage with both the desired meaning and common distractions.
 EXAMPLES = {

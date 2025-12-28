@@ -3,7 +3,7 @@
 import sqlite3
 from contextlib import contextmanager
 
-from tender_ai.config import DB_PATH
+from tender_ai.core.config import DB_PATH
 
 
 def connect(*, read_only=False) -> sqlite3.Connection:

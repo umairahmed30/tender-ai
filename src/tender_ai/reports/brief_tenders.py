@@ -11,16 +11,18 @@ import json
 import os
 import re
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from functools import lru_cache
 from html import escape, unescape
 from pathlib import Path
 from urllib.parse import quote
 
-from tender_ai.config import DATA_DIR, DOCS_DIR
-from tender_ai.database import database
-from tender_ai.reports.evidence import TOPICS, passages
-from tender_ai.reports.search_pages import index_pages, score_rows
+from tender_ai.core.config import DATA_DIR, DOCS_DIR
+from tender_ai.database.connection import database
+from tender_ai.matching.services import match_notice, validate_profile
+from tender_ai.matching.turnover import best_three
+from tender_ai.rag.evidence import TOPICS, passages
+from tender_ai.rag.search_pages import index_pages, score_rows
 
 
 @lru_cache(maxsize=8)
@@ -63,17 +65,13 @@ def turnover_check(pages, profile, publication_date, output):
     try:
         year = int(publication_date[:4])
         history = profile["annual_turnover_eur_ex_vat"]
-        figures = [(Decimal(str(history[str(y)])), y) for y in range(year - 5, year)]
-        if any(not amount.is_finite() or amount < 0 for amount, _ in figures):
-            raise ValueError
-    except (TypeError, KeyError, ValueError, InvalidOperation):
+        best = best_three(history, year)
+    except (TypeError, KeyError, ValueError):
         return (
             detail
             + "<p>Insufficient data. Supply turnover excluding VAT for all five preceding years and a publication year.</p>"
         )
 
-    # Sum the best three years and compare with the clause minimum.
-    best = sorted(figures, reverse=True)[:3]
     total = sum(amount for amount, _ in best)
     result = "Meets" if total >= minimum else "Falls below"
     breakdown = " + ".join(f"€{amount:,.2f} ({y})" for amount, y in best)
@@ -158,18 +156,7 @@ def company_shortlist(db, profile, tender_id):
     This is the placeholder for the real matching step: it only looks at
     notice titles, not CPV codes, revenue, certifications or region.
     """
-    # Validate the profile shape early for clear error messages.
-    services = profile.get("services")
-    if not isinstance(profile.get("name"), str) or not isinstance(services, dict) or not services:
-        raise ValueError("A profile needs a name and a services object.")
-    for aliases in services.values():
-        if (
-            not isinstance(aliases, list)
-            or not aliases
-            or not all(isinstance(a, str) and a.strip() for a in aliases)
-        ):
-            raise ValueError("Give each service at least one search phrase.")
-
+    validate_profile(profile)
     query = "SELECT tender_id, title, buyer, raw_path FROM tenders"
     params = ()
     if tender_id:
@@ -181,32 +168,10 @@ def company_shortlist(db, profile, tender_id):
     for tid, title, buyer, raw in db.execute(query, params):
         scanned += 1
         notice = raw_notices(raw).get(tid, {}) if raw and Path(raw).is_file() else {}
-        titles = notice.get("notice-title", {})
-        text = " ".join(unescape(" ".join([title or "", titles.get("eng", "")])).casefold().split())
-
-        # A service matches when any of its aliases appears as a whole phrase.
-        evidence = []
-        for service, aliases in services.items():
-            for phrase in aliases:
-                if re.search(r"(?<!\w)" + re.escape(phrase.strip().casefold()) + r"(?!\w)", text):
-                    evidence.append(f"{escape(service)} — “{escape(phrase)}”")
-                    break
-        if not evidence:
+        result = match_notice(title, notice, profile["services"], today)
+        if result is None:
             continue
-
-        # Sort key: upcoming/current deadlines (0), unknown (1), passed (2).
-        dates = notice.get("deadline-receipt-tender-date-lot") or []
-        if isinstance(dates, str):
-            dates = [dates]
-        days = sorted({d[:10] for d in dates if isinstance(d, str) and re.match(r"^\d{4}-\d{2}-\d{2}", d)})
-        status = "Deadline unknown"
-        bucket = 1
-        if days:
-            bucket = 0 if days[-1] >= today else 2
-            status = "Recorded deadline" if len(days) == 1 else "Recorded lot deadlines"
-            status += ": " + ", ".join(days)
-            if bucket == 2:
-                status += " (passed)"
+        bucket, status, evidence = result
         matches.append(
             (
                 bucket,
@@ -214,7 +179,7 @@ def company_shortlist(db, profile, tender_id):
                 tid,
                 f'<li><a href="https://ted.europa.eu/en/notice/-/detail/{quote(tid)}">'
                 f"{escape(buyer or tid)}</a> · {escape(status)}<br>{escape(unescape(title or tid))}"
-                f"<br>Matched services: {'; '.join(evidence)}</li>",
+                f"<br>Matched services: {'; '.join(map(escape, evidence))}</li>",
             )
         )
     heading = f"<section><h2>Shortlist for {escape(profile['name'])}</h2>"

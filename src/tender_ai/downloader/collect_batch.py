@@ -8,6 +8,7 @@ This is the main ingestion orchestrator:
 
 import argparse
 import json
+import logging
 import re
 import subprocess
 import time
@@ -17,13 +18,15 @@ from urllib.parse import urlsplit
 
 import requests
 
-from tender_ai.config import DATA_DIR, DOCS_DIR, HEADERS
-from tender_ai.database import database
+from tender_ai.core.config import DATA_DIR, DOCS_DIR, HEADERS
+from tender_ai.database.connection import database
 from tender_ai.downloader.notice_pdf import safe_folder, ted_pdf_urls, try_download_pdf
 from tender_ai.downloader.portals.asmecomm import VerificationRequired, download_documents, is_buyer_page
 from tender_ai.downloader.public_pdf import discover
 from tender_ai.downloader.tender_directory import notice_context
 from tender_ai.ingestion.ingest_ted import ingest_ted
+
+logger = logging.getLogger(__name__)
 
 
 def collect(tender_id, links, notice_data=None):
@@ -255,7 +258,7 @@ def _select_tenders(db, limit, retry, pending_only):
                 # If TED is unavailable, keep working through the backlog.
                 if not backlog:
                     raise
-                print(f"TED search failed. Continuing with queued notices. {exc}", flush=True)
+                logger.warning("TED search failed. Continuing with queued notices. %s", exc)
         ids = fresh + backlog[: limit - len(fresh)]
 
     return ids
@@ -294,7 +297,7 @@ def run_batch(limit=10, retry=False, pending_only=False):
 
             # Persist the outcome and the cumulative file list for this tender.
             _save_result(db, stamp, tid, result, old_paths)
-            print(tid, result["status"], ", ".join(result["domains"]), flush=True)
+            logger.info("tender=%s status=%s domains=%s", tid, result["status"], ", ".join(result["domains"]))
             if result["files"] or pending_only:
                 time.sleep(1)  # Be polite to buyer portals.
     output = (DATA_DIR / "batches") / f"{stamp}.json"

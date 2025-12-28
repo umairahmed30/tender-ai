@@ -7,13 +7,16 @@ which makes repeated runs idempotent (duplicates are ignored).
 """
 
 import json
+import logging
 import time
 from datetime import datetime, timezone
 
 import requests
 
-from tender_ai.config import RAW_DIR, TED_SEARCH_URL
-from tender_ai.database import database
+from tender_ai.core.config import RAW_DIR, TED_SEARCH_URL
+from tender_ai.database.connection import database
+
+logger = logging.getLogger(__name__)
 
 # Only the fields needed by extraction, matching and document collection.
 FIELDS = [
@@ -109,7 +112,7 @@ def ingest_ted(query: str, max_pages: int = 3, limit: int = 50, target=None):
 
             notices = payload.get("notices", [])
             if not notices:
-                print("No more notices returned.")
+                logger.info("No more notices returned.")
                 break
 
             inserted = 0
@@ -122,7 +125,7 @@ def ingest_ted(query: str, max_pages: int = 3, limit: int = 50, target=None):
                         break
 
             conn.commit()
-            print(f"Page {page}: fetched {len(notices)}, inserted {inserted} new rows")
+            logger.info("page=%s fetched=%s inserted=%s", page, len(notices), inserted)
             # Stop early on a short page (last page) or when the target is reached.
             if (target is not None and len(new_ids) >= target) or len(notices) < limit:
                 break

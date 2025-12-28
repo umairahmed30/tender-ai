@@ -12,9 +12,10 @@ import re
 import sys
 from pathlib import Path
 
-from tender_ai.database import database
-from tender_ai.extraction.document_text import extract_pages
-from tender_ai.reports.evidence import TOPICS, passages, topics_for
+from tender_ai.database.connection import database
+from tender_ai.database.pages import replace_pages
+from tender_ai.document_processing.document_text import extract_pages
+from tender_ai.rag.evidence import TOPICS, passages, topics_for
 
 
 def normalize(text):
@@ -88,17 +89,13 @@ def index_pages(db, tender_id, pdfs):
     The whole tender is re-indexed on each call, so renamed/replaced PDFs do
     not leave stale rows behind.
     """
-    db.execute("""CREATE TABLE IF NOT EXISTS document_pages (
-        tender_id TEXT, path TEXT, page INTEGER, text TEXT,
-        PRIMARY KEY (tender_id, path, page))""")
     rows = []
     for pdf in pdfs:
         for page in extract_pages(pdf):
             if page.review:
                 print(f"{pdf}, page {page.number} — {page.review}", file=sys.stderr)
             rows.append((tender_id, str(pdf), page.number, page.text))
-    db.execute("DELETE FROM document_pages WHERE tender_id = ?", (tender_id,))
-    db.executemany("INSERT INTO document_pages VALUES (?, ?, ?, ?)", rows)
+    replace_pages(db, tender_id, rows)
 
 
 def main():

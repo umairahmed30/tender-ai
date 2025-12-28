@@ -6,11 +6,11 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 from PIL import Image, ImageFilter
 
-from tender_ai.extraction.document_text import run
+from tender_ai.document_processing.document_text import run
 from tender_ai.extraction.extract import extract
 
 SOURCE = ROOT / "data/docs/857524-2026/disciplinare-di-gara-rev.01.pdf"

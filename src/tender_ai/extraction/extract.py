@@ -9,14 +9,14 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from tender_ai.config import EXTRACTIONS_DIR
-from tender_ai.database import database
+from tender_ai.core.config import EXTRACTIONS_DIR
+from tender_ai.database.connection import database
+from tender_ai.document_processing.document_text import ERRORS, extract_pages
 from tender_ai.downloader.tender_directory import notice_context
-from tender_ai.extraction.checklist import build_checklist, render_checklist
 from tender_ai.extraction.deadlines import DATE, deadline_hint, deadline_summary, normalize_date, notice_dates
-from tender_ai.extraction.document_text import ERRORS, extract_pages
 from tender_ai.extraction.tables import cpv_codes, table_total
 from tender_ai.extraction.verification import LABELS, STATUS, verify_fields
+from tender_ai.reports.checklist import build_checklist, render_checklist
 
 FIELDS = ("deadline", "contract_value", "cpv", "eligibility", "penalties")
 DEADLINE = re.compile(
@@ -256,8 +256,8 @@ def semantic_windows(documents, missing):
 
 def ai_suggestions(documents, fields):
     """Use similar passages to add possible matches for human review."""
-    from tender_ai.extraction.semantic import encoder
-    from tender_ai.extraction.setup_ai import MODEL, REVISION
+    from tender_ai.ai.semantic import encoder
+    from tender_ai.ai.setup_ai import MODEL, REVISION
 
     missing = {k for k in ("eligibility", "contract_value", "penalties") if not fields[k]}
     windows = list(semantic_windows(documents, missing))
@@ -449,7 +449,7 @@ def extract(paths, ted_dates=(), *, ai=False, page_reader=extract_pages):
             # The optional runtime uses native exceptions for missing or invalid weights.
             ai_info = {"status": "unavailable"}
             warnings.append(
-                f"AI unavailable ({type(exc).__name__}). Rules only. See EXTRACTION.md for setup."
+                f"AI unavailable ({type(exc).__name__}). Rules only. See docs/extraction.md for setup."
             )
     _rank_amounts(fields)
     _rank_clauses(fields)

@@ -4,8 +4,8 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from tender_ai.extraction.document_text import Page
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from tender_ai.document_processing.document_text import Page
 from tender_ai.extraction.extract import extract
 
 

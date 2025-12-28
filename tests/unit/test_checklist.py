@@ -2,10 +2,10 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from tender_ai.extraction.checklist import render_checklist
-from tender_ai.extraction.document_text import Page
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from tender_ai.document_processing.document_text import Page
 from tender_ai.extraction.extract import extract
+from tender_ai.reports.checklist import render_checklist
 
 
 def sample(text, method="text"):

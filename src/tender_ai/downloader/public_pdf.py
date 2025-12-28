@@ -220,7 +220,6 @@ class BuyerDiscovery:
         return True
 
     def _fetch(self, link, depth):
-
         # Download cache: one deterministic filename per URL plus metadata
         # used for conditional requests (ETag/Last-Modified).
         key = hashlib.sha256(link.encode()).hexdigest()[:16]
@@ -623,7 +622,6 @@ class BuyerDiscovery:
                     self.queue.append((target, depth + 1))
 
     def _write_manifest(self, url):
-
         # Persist a manifest of every listed attachment and its final status.
         # check_documents.py and brief_tenders.py read this later.
         if self.listed:

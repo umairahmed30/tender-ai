@@ -6,7 +6,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from tender_ai.config import DATA_DIR
+from tender_ai.core.config import DATA_DIR
 from tender_ai.extraction.extract import amount_key, extract
 
 FIELDS = {"deadline", "contract_value", "cpv", "duration", "guarantee"}

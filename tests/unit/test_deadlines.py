@@ -5,9 +5,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from tender_ai.document_processing.document_text import Image, Page, pdf_pages, scan_pages
 from tender_ai.extraction.deadlines import deadline_summary, notice_dates
-from tender_ai.extraction.document_text import Image, Page, pdf_pages, scan_pages
 from tender_ai.extraction.extract import candidates, extract
 
 
@@ -74,12 +74,15 @@ class DeadlineTests(unittest.TestCase):
             b"1 0 image 1500 2100 rgb 3 8 jpeg no 7 0 200 200 1M 10%\n"
             b"2 1 image 120 150 rgb 3 8 jpeg no 7 0 200 200 1M 10%"
         )
-        with patch("tender_ai.extraction.document_text.run", return_value=listing):
+        with patch("tender_ai.document_processing.document_text.run", return_value=listing):
             self.assertEqual(scan_pages("notice.pdf"), {1})
         with (
-            patch("tender_ai.extraction.document_text.run", side_effect=[header, listing, png.getvalue()]),
             patch(
-                "tender_ai.extraction.document_text.ocr",
+                "tender_ai.document_processing.document_text.run",
+                side_effect=[header, listing, png.getvalue()],
+            ),
+            patch(
+                "tender_ai.document_processing.document_text.ocr",
                 return_value=Page(1, "Bid deadline 19/03/2027", "ocr", 91),
             ),
         ):

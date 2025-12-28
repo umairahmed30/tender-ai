@@ -11,8 +11,8 @@ from zipfile import ZipFile
 
 import requests
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from tender_ai.database import database
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from tender_ai.database.connection import database
 from tender_ai.downloader import collect_batch, public_pdf
 from tender_ai.ingestion import ingest_ted
 
@@ -40,7 +40,7 @@ class CollectionTests(unittest.TestCase):
 
     def test_notice_to_buyer_documents(self):
         notice = {"publication-number": "12-2026", "BT-15-Lot": [PAGE]}
-        with patch("tender_ai.database.DB_PATH", self.folder / "test.db"):
+        with patch("tender_ai.database.connection.DB_PATH", self.folder / "test.db"):
             with database(initialize=True) as db:
                 self.assertEqual(ingest_ted.save_notice(db, notice, "raw.json", True), "12-2026")
                 self.assertIsNone(ingest_ted.save_notice(db, notice, "raw.json", True))
@@ -115,7 +115,7 @@ class CollectionTests(unittest.TestCase):
         raw = self.folder / "notice.json"
         raw.write_text(json.dumps({"notices": [item]}))
         with (
-            patch("tender_ai.database.DB_PATH", self.folder / "test.db"),
+            patch("tender_ai.database.connection.DB_PATH", self.folder / "test.db"),
             patch.object(collect_batch, "DOCS_DIR", self.folder / "docs"),
             patch.object(collect_batch, "DATA_DIR", self.folder),
             patch.object(collect_batch.time, "sleep"),
