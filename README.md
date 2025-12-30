@@ -4,6 +4,15 @@ Tender AI helps a bidder find Italian public tenders and prepare a draft bidding
 
 A **notice** announces a tender. The buyer often publishes the actual instructions, specifications and forms on a separate website. Tender AI stores the notice, looks for relevant public files and extracts information with references to the source pages. A person still needs to check the results before bidding.
 
+## Command line
+
+After setup, run `.venv/bin/python src/tender.py --help` to list commands.
+Try `.venv/bin/python src/tender.py extract examples/ai_demo.txt --no-ai` for
+an offline example. Existing scripts such as `src/extract.py` still work.
+
+See the [architecture and configuration](docs/architecture.md),
+[collection guide](docs/ingestion.md) and [branch workflow](CONTRIBUTING.md).
+
 ## Try a sample without contacting TED
 
 Run commands from the project root, the folder containing this README. Use Python 3.11 or newer. If your virtual environment is already set up, skip the first two commands.
@@ -28,7 +37,7 @@ The setup command downloads the model once. After setup, extraction runs locally
 .venv/bin/python src/extract.py examples/ai_demo.txt --output data/extractions/with-ai.json
 ```
 
-For PDFs, scans and Office files, see the [system tools and meeting examples](EXTRACTION.md). OCR means reading text from a picture. Even a good scan can produce an incorrect digit. Check deadlines and prices against the cited page.
+For PDFs, scans and Office files, see the [system tools and meeting examples](docs/extraction.md). OCR means reading text from a picture. Even a good scan can produce an incorrect digit. Check deadlines and prices against the cited page.
 
 ## Follow one tender
 
@@ -61,12 +70,12 @@ The short files in `src/` start commands. The code they run lives in [src/tender
 | Save notices and buyer links | [ingestion/ingest_ted.py](src/tender_ai/ingestion/ingest_ted.py) |
 | Follow a notice and handle missing links | [downloader/collect_batch.py](src/tender_ai/downloader/collect_batch.py) |
 | Visit buyer pages and select files | [public_pdf.py](src/tender_ai/downloader/public_pdf.py), [bid_files.py](src/tender_ai/downloader/bid_files.py), [portal rules](src/tender_ai/downloader/portals/) |
-| Read a PDF or improve a blurry scan | [extraction/document_text.py](src/tender_ai/extraction/document_text.py) |
+| Read a PDF or improve a blurry scan | [document_processing/document_text.py](src/tender_ai/document_processing/document_text.py) |
 | Check deadlines and supporting evidence | [deadlines.py](src/tender_ai/extraction/deadlines.py), [verification.py](src/tender_ai/extraction/verification.py) |
-| Build the bidding checklist | [extraction/checklist.py](src/tender_ai/extraction/checklist.py) |
-| Review coverage and search saved pages | [reports/](src/tender_ai/reports/) |
+| Build the bidding checklist | [reports/checklist.py](src/tender_ai/reports/checklist.py) |
+| Review coverage and generate briefings | [reports/](src/tender_ai/reports/) |
 | Refresh documents | [services/refresh_app.py](src/tender_ai/services/refresh_app.py) |
-| Change shared paths or database tables | [config.py](src/tender_ai/config.py), [database.py](src/tender_ai/database.py) |
+| Change shared paths or database tables | [config.py](src/tender_ai/core/config.py), [database/connection.py](src/tender_ai/database/connection.py) |
 
 When importing from Python, put `src` on the Python path and use package names such as `from tender_ai.extraction.extract import extract`. The terminal commands already handle the import path.
 
@@ -84,7 +93,7 @@ Run these with `.venv/bin/python`. The first two commands use the network. Buyer
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-[Collection tests](tests/test_collection.py) use simulated website responses and a temporary database. Some scan and model tests need local files. Check the test output for skipped cases. Running `test_ted.py` directly makes a live API request and writes `sample.json`.
+[Collection tests](tests/integration/test_collection.py) use simulated website responses and a temporary database. Some scan and model tests need local files. Check the test output for skipped cases. Running `test_ted.py` directly makes a live API request and writes `sample.json`.
 
 For optional style checks, install Ruff and run the following from the project root.
 
