@@ -2,7 +2,7 @@
 
 Tender AI helps a bidder find Italian public tenders and prepare a draft bidding checklist. It runs from the terminal.
 
-A **notice** announces a tender. The buyer often publishes the actual instructions, specifications and forms on a separate website. Tender AI stores the notice, looks for relevant public files and extracts information with references to the source pages. A person still needs to check the results before bidding.
+A **notice** announces a tender. The buyer often publishes the actual instructions, specifications and forms on a separate website. Tender AI stores the notice, looks for relevant public files, extracts information with references to the source pages, ranks notices against a company profile and answers questions about the saved documents with page citations. A person still needs to check the results before bidding.
 
 ## Command line
 
@@ -61,6 +61,29 @@ If you already have a PDF, pass its path directly to `src/extract.py`. This skip
 
 Keep the data folder private. The reports can contain complete document text. A new checkout needs its own data or the sample above.
 
+## Match notices to a company profile
+
+`match` scores every saved notice against a JSON profile and prints a ranked shortlist with the evidence behind each decision. A profile lists service names with search phrases, optional CPV prefixes, regions and certifications, and five years of annual turnover. See [profiles/example-staffing.json](profiles/example-staffing.json).
+
+```bash
+.venv/bin/python src/tender.py enrich
+.venv/bin/python src/tender.py match --profile profiles/example-staffing.json --today 2026-12-17
+```
+
+Run `enrich` once after upgrading an existing database so saved notices get CPV codes and place-of-performance data from TED. `match` reports a 0–100 score, a decision (`shortlist`, `review`, `reject`, `outside_region`, `ineligible` or `expired`) and separate signals for services, CPV, turnover, region, deadline and eligibility. Evidence names the notice field or the cited document page. Turnover is checked automatically only for the supported "best three of five years" clause; other eligibility clauses are surfaced for human review, never decided automatically. Use `--format json`, `--include-all`, `--tender-id`, `--limit` or `--index` (extract PDF pages first to enable document-based turnover checks).
+
+## Ask questions about saved documents
+
+`ask` retrieves passages from a tender's saved documents and answers with page citations. On first use it reads the tender PDFs locally, splits the pages into chunks and stores embeddings in SQLite; later questions reuse the index. It needs the optional local AI model.
+
+```bash
+.venv/bin/python -m pip install -r requirements-ai.txt
+.venv/bin/python src/tender.py setup-ai
+.venv/bin/python src/tender.py ask 857524-2026 "What is the bid submission deadline?"
+```
+
+Retrieval combines multilingual MiniLM embeddings with transparent Italian phrase expansion, weighted topic words and expected-value hints (for example a date for deadlines). Answers are extractive quotations with `[file, p. N]` citations by default. When evidence is weak or the question is off-topic, `ask` refuses instead of guessing. `--llm` optionally uses an OpenAI-compatible chat endpoint configured with `TENDER_LLM_API_KEY`, `TENDER_LLM_MODEL` and `TENDER_LLM_BASE_URL`; answers without a valid page citation fall back to extracts. Use `--json`, `--top`, `--min-score` or `--refresh` to adjust output. Always open the cited page; answers are evidence excerpts, not legal advice.
+
 ## Find the code
 
 The short files in `src/` start commands. The code they run lives in [src/tender_ai](src/tender_ai/). To understand extraction first, start at [extract()](src/tender_ai/extraction/extract.py) and follow its calls in order.
@@ -73,7 +96,10 @@ The short files in `src/` start commands. The code they run lives in [src/tender
 | Read a PDF or improve a blurry scan | [document_processing/document_text.py](src/tender_ai/document_processing/document_text.py) |
 | Check deadlines and supporting evidence | [deadlines.py](src/tender_ai/extraction/deadlines.py), [verification.py](src/tender_ai/extraction/verification.py) |
 | Build the bidding checklist | [reports/checklist.py](src/tender_ai/reports/checklist.py) |
+| Match notices to a profile | [matching/engine.py](src/tender_ai/matching/engine.py), [matching/cli.py](src/tender_ai/matching/cli.py) |
+| Ask cited questions | [rag/semantic_search.py](src/tender_ai/rag/semantic_search.py), [rag/answer.py](src/tender_ai/rag/answer.py) |
 | Review coverage and generate briefings | [reports/](src/tender_ai/reports/) |
+| Change benchmarks | [evaluation/matching.py](src/tender_ai/evaluation/matching.py), [evaluation/retrieval.py](src/tender_ai/evaluation/retrieval.py) |
 | Refresh documents | [services/refresh_app.py](src/tender_ai/services/refresh_app.py) |
 | Change shared paths or database tables | [config.py](src/tender_ai/core/config.py), [database/connection.py](src/tender_ai/database/connection.py) |
 
@@ -139,3 +165,16 @@ bash benchmarks/prepare_scans.sh
 The first command regenerates three local JPEGs in `data/benchmarks/scans/`. The second writes [the table report](data/benchmarks/tables/ai.md) separately from the original benchmark. Check that the report includes all eight files.
 
 [Table rules](src/tender_ai/extraction/tables.py) use the positions of headings and codes on the same PDF page. For example, a long bus description can put the CPV code several lines below the heading. The extractor also looks for an estimated total when the euro symbol appears only in the column heading. It preserves the number as printed and flags the currency for review. Check the cited page for other lots and prices. These checks cover specific fields and leave the full table in the source document.
+
+## Measure matching and question answering
+
+The matching and QA benchmarks run offline against the local database and extracted pages. They print a Markdown summary and write `matching.md`/`matching.json` or `rag.md`/`rag.json` under the chosen output folder.
+
+```bash
+.venv/bin/python src/tender.py benchmark-matching --output-dir data/benchmarks/matching
+.venv/bin/python src/tender.py benchmark-rag --output-dir data/benchmarks/rag
+```
+
+- Matching: the [matching answer key](benchmarks/matching.json) scores labelled decisions, signal statuses and evidence for example profiles, then checks the same profiles over all saved notices. Latest local run: **11/11 checks (100%)**, with 132 notices evaluated for the main staffing profile (1 shortlist, 126 reject, 5 outside_region).
+- Question answering: the [QA answer key](benchmarks/qa.json) labels expected facts, acceptable file/page citations and one off-topic refusal across six tenders with indexed pages. Latest local run: **32/32 correct answers (100%)**; facts 31/31, citations 31/31, refusal 1/1, extractive mode.
+- Both benchmarks are small development samples over the current local dataset, not estimates of production accuracy. Add labelled cases before comparing changes, and review the generated reports for warnings or skipped notices. The QA set includes subject/object questions for some tenders; ambiguous wording and unseen layouts remain a known limitation.

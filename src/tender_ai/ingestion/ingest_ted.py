@@ -28,6 +28,8 @@ FIELDS = [
     "notice-type",
     "deadline-receipt-tender-date-lot",
     "BT-15-Lot",
+    "classification-cpv",
+    "place-of-performance",
 ]
 
 
@@ -48,6 +50,26 @@ def pick_text(field_value) -> str:
     return ""
 
 
+def string_list(value):
+    """Return unique non-empty strings from a TED scalar/list/language-map field."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        items = [value]
+    elif isinstance(value, dict):
+        items = [pick_text(v) for v in value.values()]
+    elif isinstance(value, list):
+        items = []
+        for item in value:
+            if isinstance(item, (str, dict, list)):
+                items.extend(string_list(item))
+            elif item is not None:
+                items.append(str(item))
+    else:
+        items = [str(value)]
+    return list(dict.fromkeys(item.strip() for item in items if item and item.strip()))
+
+
 def save_notice(conn, item, raw_file, queue):
     """Insert a notice once. Return its ID only if this run created a new row."""
     tender_id = item.get("publication-number")
@@ -58,8 +80,11 @@ def save_notice(conn, item, raw_file, queue):
     # into the stored links so document collection can find them later.
     cur = conn.execute(
         """
-        INSERT INTO tenders (tender_id, source, publication_date, title, buyer, doc_urls, raw_path, notice_type)
-        VALUES (?, 'ted', ?, ?, ?, ?, ?, ?)
+        INSERT INTO tenders (
+            tender_id, source, publication_date, title, buyer, doc_urls, raw_path,
+            notice_type, cpv_codes, place_of_performance
+        )
+        VALUES (?, 'ted', ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(tender_id) DO NOTHING
         """,
         (
@@ -72,6 +97,8 @@ def save_notice(conn, item, raw_file, queue):
             ),
             str(raw_file),
             pick_text(item.get("notice-type")),
+            json.dumps(string_list(item.get("classification-cpv")), ensure_ascii=False),
+            json.dumps(string_list(item.get("place-of-performance")), ensure_ascii=False),
         ),
     )
     if not cur.rowcount:
@@ -132,6 +159,78 @@ def ingest_ted(query: str, max_pages: int = 3, limit: int = 50, target=None):
             time.sleep(1.5)  # Stay within TED's fair-usage limits.
 
     return new_ids
+
+
+def enrich_existing(batch_size: int = 20):
+    """Backfill CPV codes and place-of-performance for stored notices.
+
+    Older raw responses only kept a subset of TED fields. This queries TED by
+    publication number in small batches and fills the two matching columns
+    without touching the original raw response files.
+    """
+    import requests
+
+    with database(initialize=True) as conn:
+        rows = conn.execute(
+            """
+            SELECT tender_id FROM tenders
+            WHERE cpv_codes IS NULL OR cpv_codes IN ('', '[]')
+               OR place_of_performance IS NULL OR place_of_performance IN ('', '[]')
+            ORDER BY publication_date DESC
+            """
+        ).fetchall()
+    ids = [row[0] for row in rows]
+    if not ids:
+        return {"updated": 0, "missing": [], "raw_dir": ""}
+
+    run_dir = RAW_DIR / datetime.now(timezone.utc).strftime("enrich-%Y%m%dT%H%M%S%fZ")
+    run_dir.mkdir(parents=True, exist_ok=True)
+    updated = 0
+    missing = []
+    with database(initialize=True) as conn:
+        for start in range(0, len(ids), batch_size):
+            batch = ids[start : start + batch_size]
+            query = "publication-number IN (" + ", ".join(json.dumps(tid) for tid in batch) + ")"
+            body = {
+                "query": query,
+                "fields": ["publication-number", "classification-cpv", "place-of-performance"],
+                "limit": batch_size,
+            }
+            response = requests.post(TED_SEARCH_URL, json=body, timeout=30)
+            response.raise_for_status()
+            payload = response.json()
+            raw_file = run_dir / f"batch_{start // batch_size + 1}.json"
+            raw_file.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+            found = {item.get("publication-number"): item for item in payload.get("notices", [])}
+            for tender_id in batch:
+                item = found.get(tender_id)
+                if not item:
+                    missing.append(tender_id)
+                    continue
+                conn.execute(
+                    "UPDATE tenders SET cpv_codes = ?, place_of_performance = ? WHERE tender_id = ?",
+                    (
+                        json.dumps(string_list(item.get("classification-cpv")), ensure_ascii=False),
+                        json.dumps(string_list(item.get("place-of-performance")), ensure_ascii=False),
+                        tender_id,
+                    ),
+                )
+                updated += 1
+            conn.commit()
+            if start + batch_size < len(ids):
+                time.sleep(1)
+    logger.info("Updated metadata for %s notices (%s missing)", updated, len(missing))
+    return {"updated": updated, "missing": missing, "raw_dir": str(run_dir)}
+
+
+def enrich_main():
+    """CLI: backfill supporting fields for existing TED notices."""
+    result = enrich_existing()
+    print(f"Updated metadata for {result['updated']} notices.")
+    if result["missing"]:
+        print(f"Not found on TED: {', '.join(result['missing'])}")
+    if result["raw_dir"]:
+        print(f"Saved raw responses to {result['raw_dir']}")
 
 
 def main():

@@ -1,0 +1,175 @@
+{
+  "profiles": {
+    "staffing-south": {
+      "name": "Example staffing agency (Calabria/Basilicata)",
+      "annual_turnover_eur_ex_vat": {
+        "2021": 150000,
+        "2022": 180000,
+        "2023": 210000,
+        "2024": 240000,
+        "2025": 260000
+      },
+      "services": {
+        "Temporary staffing": [
+          "personale temporaneo",
+          "somministrazione lavoro",
+          "somministrazione di lavoro",
+          "temporary staff"
+        ],
+        "Cleaning staff": ["addetti alle pulizie", "cleaning staff"]
+      },
+      "cpv_prefixes": ["796", "909"],
+      "regions": ["Calabria", "Basilicata"]
+    },
+    "staffing-south-low-turnover": {
+      "name": "Low-turnover staffing agency (Calabria/Basilicata)",
+      "annual_turnover_eur_ex_vat": {
+        "2021": 100000,
+        "2022": 100000,
+        "2023": 100000,
+        "2024": 100000,
+        "2025": 100000
+      },
+      "services": {
+        "Temporary staffing": [
+          "personale temporaneo",
+          "somministrazione lavoro",
+          "somministrazione di lavoro",
+          "temporary staff"
+        ]
+      },
+      "cpv_prefixes": ["796"],
+      "regions": ["Calabria", "Basilicata"]
+    },
+    "staffing-north": {
+      "name": "Staffing agency (Emilia-Romagna)",
+      "annual_turnover_eur_ex_vat": {
+        "2021": 150000,
+        "2022": 180000,
+        "2023": 210000,
+        "2024": 240000,
+        "2025": 260000
+      },
+      "services": {
+        "Temporary staffing": [
+          "personale temporaneo",
+          "somministrazione lavoro",
+          "somministrazione di lavoro",
+          "temporary staff"
+        ]
+      },
+      "cpv_prefixes": ["796"],
+      "regions": ["Emilia-Romagna"]
+    }
+  },
+  "cases": [
+    {
+      "id": "calabria-shortlist",
+      "profile": "staffing-south",
+      "tender_id": "857524-2026",
+      "today": "2026-12-17",
+      "expected": {
+        "decision": "shortlist",
+        "min_score": 90,
+        "signals": {
+          "services": "pass",
+          "cpv": "pass",
+          "region": "pass",
+          "turnover": "pass",
+          "eligibility": "review",
+          "deadline": "pass"
+        },
+        "evidence_contains": {
+          "cpv": "79620000",
+          "region": "ITF61",
+          "turnover": "disciplinare"
+        }
+      }
+    },
+    {
+      "id": "turnover-below-minimum",
+      "profile": "staffing-south-low-turnover",
+      "tender_id": "857524-2026",
+      "today": "2026-12-17",
+      "expected": {
+        "decision": "ineligible",
+        "max_score": 90,
+        "signals": {
+          "services": "pass",
+          "cpv": "pass",
+          "region": "pass",
+          "turnover": "fail"
+        }
+      }
+    },
+    {
+      "id": "outside-region",
+      "profile": "staffing-south",
+      "tender_id": "867589-2026",
+      "today": "2026-12-17",
+      "expected": {
+        "decision": "outside_region",
+        "signals": {
+          "services": "pass",
+          "cpv": "pass",
+          "region": "fail",
+          "deadline": "pass"
+        },
+        "evidence_contains": {"region": "ITH52"}
+      }
+    },
+    {
+      "id": "same-notice-northern-profile",
+      "profile": "staffing-north",
+      "tender_id": "867589-2026",
+      "today": "2026-12-17",
+      "expected": {
+        "decision": "shortlist",
+        "min_score": 80,
+        "signals": {
+          "services": "pass",
+          "cpv": "pass",
+          "region": "pass",
+          "deadline": "pass"
+        }
+      }
+    },
+    {
+      "id": "unrelated-transport-notice",
+      "profile": "staffing-south",
+      "tender_id": "866150-2026",
+      "today": "2026-12-17",
+      "expected": {
+        "decision": "reject",
+        "max_score": 30,
+        "signals": {"services": "fail", "cpv": "fail"}
+      }
+    },
+    {
+      "id": "expired-deadline",
+      "profile": "staffing-south",
+      "tender_id": "857524-2026",
+      "today": "2027-03-01",
+      "expected": {
+        "decision": "expired",
+        "signals": {
+          "services": "pass",
+          "cpv": "pass",
+          "turnover": "pass",
+          "deadline": "fail"
+        }
+      }
+    }
+  ],
+  "aggregate": {
+    "profile": "staffing-south",
+    "today": "2026-12-17",
+    "expected_decisions": {
+      "857524-2026": "shortlist",
+      "867589-2026": "outside_region",
+      "863449-2026": "outside_region",
+      "866150-2026": "reject",
+      "858789-2026": "reject"
+    }
+  }
+}

@@ -8,6 +8,7 @@ from tender_ai.core.logging import configure_logging
 
 COMMANDS = {
     "ingest": ("ingestion.ingest_ted", "main"),
+    "enrich": ("ingestion.ingest_ted", "enrich_main"),
     "download": ("downloader.download_docs", "main"),
     "collect": ("downloader.collect_batch", "cli"),
     "refresh": ("services.refresh_app", "main"),
@@ -18,16 +19,21 @@ COMMANDS = {
     "check-fields": ("reports.check_fields", "main"),
     "brief": ("reports.brief_tenders", "main"),
     "search": ("rag.search_pages", "main"),
+    "ask": ("rag.ask", "main"),
+    "match": ("matching.cli", "main"),
     "benchmark": ("evaluation.benchmark", "main"),
+    "benchmark-matching": ("evaluation.matching", "main"),
+    "benchmark-rag": ("evaluation.retrieval", "main"),
 }
 
 
 def run(command):
     configure_logging()
     module, entry = COMMANDS[command]
-    if command in {"ingest", "setup-ai"}:
+    if command in {"ingest", "enrich", "setup-ai"}:
         description = {
             "ingest": "Fetch one recent Italian notice from TED.",
+            "enrich": "Backfill CPV codes and place of performance for saved notices.",
             "setup-ai": "Download and verify the local multilingual model.",
         }
         argparse.ArgumentParser(description=description[command]).parse_args()

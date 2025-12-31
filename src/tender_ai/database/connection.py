@@ -38,9 +38,15 @@ def init_db() -> sqlite3.Connection:
             PRIMARY KEY(batch_id, tender_id)
         )
     """)
-    # Lightweight migration: add notice_type to databases created by older runs.
-    if "notice_type" not in {row[1] for row in conn.execute("PRAGMA table_info(tenders)")}:
-        conn.execute("ALTER TABLE tenders ADD COLUMN notice_type TEXT")
+    # Lightweight migrations for databases created by older runs.
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(tenders)")}
+    for name, definition in (
+        ("notice_type", "TEXT"),
+        ("cpv_codes", "TEXT"),
+        ("place_of_performance", "TEXT"),
+    ):
+        if name not in columns:
+            conn.execute(f"ALTER TABLE tenders ADD COLUMN {name} {definition}")
     conn.commit()
     return conn
 
