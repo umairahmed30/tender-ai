@@ -13,23 +13,25 @@ from tender_ai.rag.semantic_search import build_index, load_pages
 
 
 def ensure_pages(db, tender_id, local_paths, refresh=False):
-    """Extract pages when the source PDF set or its contents change."""
+    """Extract pages when the source document set or its contents change."""
     try:
         paths = [Path(path) for path in json.loads(local_paths or "[]")]
     except (TypeError, ValueError) as exc:
         raise ValueError("Stored document paths are not valid JSON.") from exc
-    pdfs = [path for path in paths if path.suffix.lower() == ".pdf"]
-    if not pdfs:
-        raise ValueError("This tender has no downloaded PDFs.")
+    from tender_ai.document_processing.document_text import SUPPORTED
+
+    docs = [path for path in paths if path.suffix.lower() in SUPPORTED]
+    if not docs:
+        raise ValueError("This tender has no downloaded PDFs or supported documents.")
     digest = hashlib.sha256()
     try:
-        for path in sorted(pdfs):
+        for path in sorted(docs):
             digest.update(str(path).encode())
             with path.open("rb") as source:
                 for block in iter(lambda: source.read(1024 * 1024), b""):
                     digest.update(block)
     except OSError as exc:
-        raise ValueError(f"Cannot read a saved PDF: {exc}") from exc
+        raise ValueError(f"Cannot read a saved PDF or supported document: {exc}") from exc
     fingerprint = digest.hexdigest()
     db.execute("""CREATE TABLE IF NOT EXISTS page_source_index (
         tender_id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL)""")
@@ -38,10 +40,42 @@ def ensure_pages(db, tender_id, local_paths, refresh=False):
     ).fetchone()
     if not refresh and indexed == (fingerprint,) and load_pages(db, tender_id):
         return
-    index_pages(db, tender_id, pdfs)
+    index_pages(db, tender_id, docs)
     db.execute(
         "INSERT OR REPLACE INTO page_source_index (tender_id, fingerprint) VALUES (?, ?)",
         (tender_id, fingerprint),
+    )
+
+
+def answer_tender(
+    db,
+    tender_id,
+    question,
+    local_encoder,
+    *,
+    top_k=10,
+    min_score=0.25,
+    use_llm=False,
+    refresh=False,
+):
+    """Ensure pages are extracted, index chunks and answer one cited question.
+
+    Raises ``LookupError`` for an unknown tender and ``ValueError`` when the
+    tender has no readable supported documents.
+    """
+    row = db.execute("SELECT local_paths FROM tenders WHERE tender_id = ?", (tender_id,)).fetchone()
+    if not row:
+        raise LookupError("Unknown tender ID.")
+    ensure_pages(db, tender_id, row[0], refresh=refresh)
+    build_index(db, tender_id, local_encoder, refresh=refresh)
+    return answer_question(
+        db,
+        question,
+        local_encoder,
+        tender_id=tender_id,
+        top_k=top_k,
+        min_score=min_score,
+        use_llm=use_llm,
     )
 
 
@@ -66,23 +100,19 @@ def main():
         parser.exit(1, f"Local AI model unavailable ({exc}). Run `src/tender.py setup-ai`.\n")
 
     with database(initialize=True) as db:
-        row = db.execute("SELECT local_paths FROM tenders WHERE tender_id = ?", (args.tender_id,)).fetchone()
-        if not row:
-            parser.error("Unknown tender ID.")
         try:
-            ensure_pages(db, args.tender_id, row[0], refresh=args.refresh)
-        except ValueError as exc:
+            result = answer_tender(
+                db,
+                args.tender_id,
+                question,
+                local_encoder,
+                top_k=args.top,
+                min_score=args.min_score,
+                use_llm=args.llm,
+                refresh=args.refresh,
+            )
+        except (LookupError, ValueError) as exc:
             parser.error(str(exc))
-        build_index(db, args.tender_id, local_encoder, refresh=args.refresh)
-        result = answer_question(
-            db,
-            question,
-            local_encoder,
-            tender_id=args.tender_id,
-            top_k=args.top,
-            min_score=args.min_score,
-            use_llm=args.llm,
-        )
 
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))

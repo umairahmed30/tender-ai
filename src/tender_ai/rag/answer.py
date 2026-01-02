@@ -27,6 +27,7 @@ DEFAULT_MIN_SCORE = 0.25
 
 CONNECTORS = {
     "a",
+    "ad",
     "ai",
     "al",
     "alla",

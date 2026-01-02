@@ -156,6 +156,8 @@ def evaluate(cases, db, encoder, *, top_k=10, min_score=DEFAULT_MIN_SCORE, use_l
             skipped[tender_id] = "No extracted document pages for this tender"
             continue
         build_index(db, tender_id, encoder, refresh=refresh)
+        # Commit per tender so building an index does not hold a write lock while answering.
+        db.commit()
 
     rows = []
     for case in cases:

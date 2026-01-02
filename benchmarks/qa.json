@@ -478,5 +478,132 @@
         "page": 8
       }
     ]
+  },
+  {
+    "id": "867589-deadline",
+    "tender_id": "867589-2026",
+    "question": "What is the bid submission deadline?",
+    "contains": [
+      "19/01/2027"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer-aa5a163a",
+        "page": 3
+      },
+      {
+        "file_contains": "buyer-2d24f4b9",
+        "page": 16
+      }
+    ],
+    "note": "A fresh tender added after retrieval tuning. Both the bando and the disciplinare set the bid deadline; the clarification deadline is separately 13/01/2027."
+  },
+  {
+    "id": "867589-clarification-deadline",
+    "tender_id": "867589-2026",
+    "question": "When is the deadline for clarification questions?",
+    "contains": [
+      "13/01/2027"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer-2d24f4b9",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "id": "867589-value",
+    "tender_id": "867589-2026",
+    "question": "What is the estimated contract value?",
+    "contains": [
+      "1.000.626,67"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer-aa5a163a",
+        "page": 2
+      },
+      {
+        "file_contains": "buyer-2d24f4b9",
+        "page": 5
+      },
+      {
+        "file_contains": "buyer-65c39172",
+        "page": 5
+      }
+    ],
+    "note": "The base d'asta is €422.800,00 for the first 36 months; €1.000.626,67 is the overall estimated value including renewal, option and technical extension."
+  },
+  {
+    "id": "867589-cpv",
+    "tender_id": "867589-2026",
+    "question": "What is the CPV code?",
+    "contains": [
+      "79620000"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer-aa5a163a",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "id": "867589-guarantee",
+    "tender_id": "867589-2026",
+    "question": "What is the bid guarantee?",
+    "contains": [
+      "20.012,53"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer-2d24f4b9",
+        "page": 14
+      }
+    ],
+    "note": "The provisional guarantee is 2.00% of the estimated value."
+  },
+  {
+    "id": "867589-duration",
+    "tender_id": "867589-2026",
+    "question": "What is the contract duration?",
+    "contains": [
+      "36 mesi"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer-aa5a163a",
+        "page": 2
+      },
+      {
+        "file_contains": "buyer-2d24f4b9",
+        "page": 5
+      },
+      {
+        "file_contains": "buyer-65c39172",
+        "page": 4
+      }
+    ],
+    "note": "The initial term is 36 months, with a possible renewal for a further 36 months."
+  },
+  {
+    "id": "867589-subject",
+    "tender_id": "867589-2026",
+    "question": "What is the subject of the tender?",
+    "contains": [
+      "somministrazione di lavoro"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer-aa5a163a",
+        "page": 1
+      },
+      {
+        "file_contains": "buyer-2d24f4b9",
+        "page": 5
+      }
+    ],
+    "note": "Temporary staffing services for SOGIS Srl in Fidenza."
   }
 ]

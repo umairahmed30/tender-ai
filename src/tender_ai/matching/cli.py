@@ -3,6 +3,7 @@
 import argparse
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 from tender_ai.database.connection import database
@@ -13,24 +14,16 @@ DECISIONS = ("shortlist", "review", "reject", "outside_region", "ineligible", "e
 
 
 def index_documents(db, tender_id=None):
-    """Extract and store PDF pages for matching when explicitly requested."""
-    from tender_ai.rag.search_pages import index_pages
+    """Extract and store supported document pages for matching when requested."""
+    from tender_ai.rag.index_tenders import index_saved_documents
 
-    query = "SELECT tender_id, local_paths FROM tenders WHERE local_paths IS NOT NULL AND local_paths != '[]'"
-    params = ()
-    if tender_id:
-        query += " AND tender_id = ?"
-        params = (tender_id,)
-    for tid, raw_paths in db.execute(query, params):
-        try:
-            paths = [Path(path) for path in json.loads(raw_paths or "[]")]
-        except (TypeError, ValueError):
-            continue
-        pdfs = [path for path in paths if path.suffix.lower() == ".pdf"]
-        if not pdfs:
-            continue
-        print(f"Indexing {tid}: {len(pdfs)} PDFs", file=sys.stderr)
-        index_pages(db, tid, pdfs)
+    results = index_saved_documents(db, local_encoder=None, tender_id=tender_id)
+    for item in results:
+        if item["status"] == "error":
+            print(f"{item['tender_id']}: error — {item['error']}", file=sys.stderr)
+        else:
+            print(f"{item['tender_id']}: {item['pages']} pages", file=sys.stderr)
+    return results
 
 
 def format_evidence(evidence):
@@ -75,7 +68,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", type=Path, required=True, help="Company profile JSON file")
     parser.add_argument("--tender-id", help="Evaluate one notice only")
-    parser.add_argument("--today", help="Screening date in YYYY-MM-DD format (default: today)")
+    parser.add_argument(
+        "--today",
+        type=date.fromisoformat,
+        help="Screening date in YYYY-MM-DD format (default: today)",
+    )
     parser.add_argument("--limit", type=int, default=20, help="Maximum results to print (0 = all)")
     parser.add_argument("--format", choices=("md", "json"), default="md")
     parser.add_argument("--output", type=Path, help="Write the report to a file instead of stdout")
@@ -87,7 +84,7 @@ def main():
     parser.add_argument(
         "--index",
         action="store_true",
-        help="Extract and store PDF pages before matching (slower, enables turnover checks)",
+        help="Extract and store supported document pages before matching (slower, enables turnover checks)",
     )
     args = parser.parse_args()
 

@@ -39,3 +39,26 @@ class PageIndexTests(unittest.TestCase):
                 db.execute("SELECT text FROM document_pages ORDER BY tender_id").fetchall(),
                 [("new",), ("keep",)],
             )
+
+    def test_ensure_pages_accepts_non_pdf_supported_documents(self):
+        with TemporaryDirectory() as folder, closing(sqlite3.connect(":memory:")) as db:
+            document = Path(folder) / "disciplinare.txt"
+            document.write_text("Termine ultimo per la presentazione delle offerte.", encoding="utf-8")
+
+            def index(database, tender_id, paths):
+                replace_pages(database, tender_id, [(tender_id, str(paths[0]), 1, paths[0].read_text())])
+
+            with patch("tender_ai.rag.ask.index_pages", side_effect=index) as mock_index:
+                ensure_pages(db, "A", json.dumps([str(document)]))
+            self.assertEqual(mock_index.call_count, 1)
+            self.assertEqual(
+                db.execute("SELECT path, text FROM document_pages").fetchone(),
+                (str(document), "Termine ultimo per la presentazione delle offerte."),
+            )
+
+    def test_ensure_pages_rejects_unsupported_only_documents(self):
+        with TemporaryDirectory() as folder, closing(sqlite3.connect(":memory:")) as db:
+            archive = Path(folder) / "documenti.zip"
+            archive.write_bytes(b"zip")
+            with self.assertRaisesRegex(ValueError, "no downloaded PDFs or supported documents"):
+                ensure_pages(db, "A", json.dumps([str(archive)]))
