@@ -13,27 +13,57 @@ import os
 import time
 from pathlib import Path
 
+import requests
+
 from tender_ai.core.config import DB_PATH, PROJECT_ROOT
 from tender_ai.database.connection import database
+from tender_ai.database.notices import (
+    buyer_files,
+    describe_history,
+    latest_deadlines,
+    rome_now,
+    saved_history,
+)
 from tender_ai.downloader.collect_batch import collect, run_batch
 from tender_ai.downloader.tender_directory import notice_context
+from tender_ai.ingestion.notice_details import update
 from tender_ai.reports.check_documents import coverage
 
 logger = logging.getLogger(__name__)
 
 
 def previous_buyers():
-    """Return tenders whose buyer documents were collected successfully."""
+    """Return open tenders with buyer files, whatever their collection status.
+
+    Most file sets stay under review because completeness cannot be proven.
+    They still need rechecking, since buyers publish extensions and corrections.
+    """
+    today = rome_now()[:10]
     with database(initialize=True) as db:
-        return db.execute("""
-            SELECT tender_id, doc_urls, local_paths, raw_path FROM tenders
-            WHERE download_status IN ('buyer_docs_only', 'ted_and_buyer_docs')
-        """).fetchall()
+        latest = latest_deadlines(db)
+        rows = db.execute("SELECT tender_id, doc_urls, local_paths, raw_path FROM tenders").fetchall()
+    return [
+        row
+        for row in rows
+        if buyer_files(json.loads(row[2] or "[]")) and max(latest.get(row[0]) or ["9999"]) >= today
+    ]
+
+
+def refresh_notices():
+    """Get official deadlines first. A TED outage must not stop document collection."""
+    try:
+        with database(initialize=True) as db:
+            result = update(db)
+            return [f"{tid} — {describe_history(saved_history(db, tid))}" for tid in result["moved"]]
+    except (requests.RequestException, ValueError) as exc:
+        logger.warning("Official TED data not refreshed. %s", exc)
+        return []
 
 
 def refresh():
     """Retry, collect, recheck, and report in one pass."""
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    moved = refresh_notices()
     previous = previous_buyers()
 
     # A small retry pass first, then a normal mixed batch.
@@ -73,6 +103,8 @@ def refresh():
     saved = sum(bool(row["files"]) for row in rows)
     print(f"Processed {len(rows)} notice attempts. Found buyer documents in {saved}.")
     print(f"Rechecked {len(previous)} previously collected tenders.")
+    for item in moved:
+        print(f"Deadline moved: {item}")
     for item in changes:
         print(f"Updated {item}")
     for issue in issues:

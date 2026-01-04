@@ -30,6 +30,8 @@ FIELDS = [
     "BT-15-Lot",
     "classification-cpv",
     "place-of-performance",
+    "procedure-identifier",
+    "deadline-receipt-tender-time-lot",
 ]
 
 
@@ -108,11 +110,12 @@ def save_notice(conn, item, raw_file, queue):
     return tender_id
 
 
-def ingest_ted(query: str, max_pages: int = 3, limit: int = 50, target=None):
+def ingest_ted(query: str, max_pages: int = 3, limit: int = 50, target=None, accept=None):
     """Run a TED search and insert unseen notices.
 
     Returns the IDs of newly inserted tenders. When `target` is set, stop once
     that many new notices have been collected (used by the batch collector).
+    `accept` can reject a raw notice before it is stored.
     """
     new_ids = []
     # Keep each run's raw responses separate so data is never overwritten.
@@ -144,6 +147,8 @@ def ingest_ted(query: str, max_pages: int = 3, limit: int = 50, target=None):
 
             inserted = 0
             for item in notices:
+                if accept and not accept(item):
+                    continue
                 tender_id = save_notice(conn, item, raw_file, queue=target is not None)
                 if tender_id:
                     inserted += 1
@@ -236,7 +241,7 @@ def enrich_main():
 def main():
     """Run the command from the project root."""
     # Small manual smoke run: latest Italian standard contract notices.
-    EXPERT_QUERY = "buyer-country = ITA AND notice-type = cn-standard SORT BY publication-date DESC"
+    EXPERT_QUERY = "buyer-country = ITA AND notice-type = cn-standard SORT BY publication-number DESC"
     ingest_ted(EXPERT_QUERY, max_pages=1, limit=1)
 
 

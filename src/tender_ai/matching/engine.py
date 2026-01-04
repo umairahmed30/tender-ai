@@ -14,6 +14,7 @@ from functools import lru_cache
 from html import unescape
 from pathlib import Path
 
+from tender_ai.database.notices import buyer_files, latest_deadlines, repeated, rome_now
 from tender_ai.matching.eligibility import eligibility_signal
 from tender_ai.matching.services import (
     notice_deadlines,
@@ -335,7 +336,7 @@ def deadline_signal(notice, today):
 def evaluate_notice(tender, profile, pages=(), today=None):
     """Evaluate one tender dictionary and return an explainable result."""
     validate_profile(profile)
-    today_text = today.isoformat() if isinstance(today, date) else (today or date.today().isoformat())
+    today_text = today.isoformat() if isinstance(today, date) else (today or rome_now()[:10])
     notice = tender.get("notice") or {}
     title = unescape(tender.get("title") or "")
     buyer = unescape(tender.get("buyer") or "")
@@ -435,14 +436,21 @@ def evaluate_database(db, profile, *, tender_id=None, today=None, pages=None):
     if pages is None:
         pages = pages_by_tender(db)
 
+    latest = latest_deadlines(db)
+    hidden = set() if tender_id else repeated(db)
     results = []
     for row in db.execute(query, params):
         tid, title, buyer, publication_date, raw_path, local_paths, cpv, place = row
+        if tid in hidden:
+            continue
         notice = {}
         if raw_path:
             notice = read_notices(str(raw_path)).get(tid, {})
+        if latest.get(tid):
+            # A later version of the notice may have moved the deadline.
+            notice = {**notice, "deadline-receipt-tender-date-lot": latest[tid]}
         try:
-            document_count = len(json.loads(local_paths or "[]"))
+            document_count = len(buyer_files(json.loads(local_paths or "[]")))
         except (TypeError, ValueError):
             document_count = 0
         tender = {
