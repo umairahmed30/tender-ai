@@ -21,7 +21,7 @@ from uuid import uuid4
 
 import requests
 
-from tender_ai.downloader.bid_files import PACKAGE, extract_selected, selection
+from tender_ai.downloader.bid_files import PACKAGE, UNPUBLISHED, extract_selected, selection, unpublished
 
 # Known portals that share the same attachment table layout.
 HOSTS = {"piattaforma.asmecomm.it", "appalti.arpa.lavoripubblici.sicilia.it"}
@@ -107,6 +107,9 @@ def download_documents(page_url, folder, headers, report=print):
     page = requests.get(page_url, headers=headers, timeout=30)
     check_verification(page)
     page.raise_for_status()
+    if unpublished(page.content):
+        report(UNPUBLISHED)
+        return
     parser = AttachmentRows()
     parser.feed(page.text)
 

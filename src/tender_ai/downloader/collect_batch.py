@@ -20,6 +20,7 @@ import requests
 
 from tender_ai.core.config import DATA_DIR, DOCS_DIR, HEADERS
 from tender_ai.database.connection import database
+from tender_ai.database.notices import buyer_files
 from tender_ai.downloader.notice_pdf import safe_folder, ted_pdf_urls, try_download_pdf
 from tender_ai.downloader.portals.asmecomm import VerificationRequired, download_documents, is_buyer_page
 from tender_ai.downloader.public_pdf import discover
@@ -27,6 +28,28 @@ from tender_ai.downloader.tender_directory import notice_context
 from tender_ai.ingestion.ingest_ted import ingest_ted
 
 logger = logging.getLogger(__name__)
+
+# Sites where automated collection has worked. Others often need a browser.
+WORKING_HOSTS = (
+    "centraleacquisti.regione.lazio.it",
+    "intercenter.regione.emilia-romagna.it",
+    "www.empulia.it",
+)
+
+
+def works_unattended(notice):
+    """True when a TED notice links to a site family that this tool can collect from."""
+    links = notice.get("BT-15-Lot") or []
+    for link in [links] if isinstance(links, str) else links:
+        parts = urlsplit(link)
+        host = parts.hostname or ""
+        if (
+            host in WORKING_HOSTS
+            or host.endswith(".acquistitelematici.it")
+            or parts.path == "/gare/dettaglio.php"
+        ):
+            return True
+    return False
 
 
 def collect(tender_id, links, notice_data=None):
@@ -199,15 +222,30 @@ def cli():
         action="store_true",
         help="Process existing pending notices without adding fresh ones",
     )
+    mode.add_argument(
+        "--working-sites",
+        action="store_true",
+        help="Add notices published 7 to 30 days ago on sites where collection usually works",
+    )
     args = parser.parse_args()
     maximum = 500 if args.pending_only else 100
     if not 1 <= args.limit <= maximum:
         parser.error(f"Choose a batch size between 1 and {maximum}.")
-    run_batch(args.limit, retry=args.retry, pending_only=args.pending_only)
+    run_batch(args.limit, retry=args.retry, pending_only=args.pending_only, working_sites=args.working_sites)
 
 
-def _select_tenders(db, limit, retry, pending_only):
+def _select_tenders(db, limit, retry, pending_only, working_sites=False):
     """Choose which notices to process before opening any buyer pages."""
+    if working_sites:
+        # Buyers often publish their files several days after the TED notice.
+        newest = (date.today() - timedelta(days=7)).strftime("%Y%m%d")
+        oldest = (date.today() - timedelta(days=30)).strftime("%Y%m%d")
+        query = (
+            "buyer-country = ITA AND notice-type = cn-standard "
+            f"AND publication-date >= {oldest} AND publication-date <= {newest} "
+            "SORT BY publication-number DESC"
+        )
+        return ingest_ted(query, max_pages=40, limit=50, target=limit, accept=works_unattended)
     if pending_only:
         ids = [
             row[0]
@@ -251,7 +289,7 @@ def _select_tenders(db, limit, retry, pending_only):
         if limit > reserved:
             # Only recent Italian standard notices are considered "fresh".
             since = (date.today() - timedelta(days=30)).strftime("%Y%m%d")
-            query = f"buyer-country = ITA AND notice-type = cn-standard AND publication-date >= {since} SORT BY publication-date DESC"
+            query = f"buyer-country = ITA AND notice-type = cn-standard AND publication-date >= {since} SORT BY publication-number DESC"
             try:
                 fresh = ingest_ted(query, max_pages=100, limit=50, target=limit - reserved)
             except (requests.RequestException, ValueError) as exc:
@@ -266,7 +304,8 @@ def _select_tenders(db, limit, retry, pending_only):
 
 def _save_result(db, stamp, tid, result, old_paths):
     """Keep existing files and record each attempt for the next retry pass."""
-    paths = json.loads(old_paths or "[]") + result["files"]
+    paths = json.loads(old_paths or "[]")
+    paths = (buyer_files(paths) if result["files"] else paths) + result["files"]
     if result.get("notice_pdf"):
         paths.append(result["notice_pdf"])
     db.execute(
@@ -277,7 +316,7 @@ def _save_result(db, stamp, tid, result, old_paths):
     db.commit()
 
 
-def run_batch(limit=10, retry=False, pending_only=False):
+def run_batch(limit=10, retry=False, pending_only=False, working_sites=False):
     """Process a batch of tenders and persist one result row per attempt.
 
     Normal mode mixes fresh TED results with queued work; retry mode revisits
@@ -286,7 +325,7 @@ def run_batch(limit=10, retry=False, pending_only=False):
     # A batch_id groups all attempts made in this run.
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     with database(initialize=True) as db:
-        ids = _select_tenders(db, limit, retry, pending_only)
+        ids = _select_tenders(db, limit, retry, pending_only, working_sites)
         results = []
         for tid in ids:
             links, raw_path, old_paths = db.execute(

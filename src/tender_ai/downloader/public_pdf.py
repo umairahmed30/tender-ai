@@ -13,17 +13,19 @@ import json
 import re
 import socket
 import subprocess
+import time
 import zipfile
 from contextlib import contextmanager
 from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.parse import quote, unquote, urldefrag, urljoin, urlsplit
+from urllib.robotparser import RobotFileParser
 
 import requests
 
-from tender_ai.downloader.bid_files import PACKAGE, extract_selected, selection
-from tender_ai.downloader.portals import sintel
+from tender_ai.downloader.bid_files import PACKAGE, UNPUBLISHED, extract_selected, selection, unpublished
+from tender_ai.downloader.portals import lazio, sintel
 from tender_ai.downloader.tender_directory import directory_section, resolve, resolve_consip, resolve_empulia
 
 # Link text that opens a sub-page listing the formal tender documents.
@@ -97,15 +99,34 @@ class Links(HTMLParser):
             self.anchor = None
 
 
+# Sites that answered "too many requests", with the time their next request may start.
+_BUSY = {}
+BUSY_INTERVAL = 4
+MAX_WAIT = 120
+
+
+def _site(host):
+    """Group the buyers hosted by one provider, such as *.acquistitelematici.it."""
+    return ".".join(host.lower().split(".")[-2:])
+
+
+def _wait_seconds(response):
+    """Read how long the site asks us to wait. Without a usable answer, wait 30 seconds."""
+    value = response.headers.get("Retry-After", "")
+    return max(1, int(value)) if value.isdigit() else 30
+
+
 @contextmanager
 def public_get(session, url, headers):
     """GET a public URL with basic SSRF protection and manual redirects.
 
     Only http(s), standard ports and globally routable hosts are allowed, so a
     malicious document link cannot make the scraper read internal services.
-    Redirects are followed manually up to five times.
+    Redirects are followed manually up to five times. A site that reports too
+    many requests gets the pause it asks for, and slower requests afterwards.
     """
-    for _ in range(5):
+    redirects = retries = 0
+    while redirects < 5:
         parts = urlsplit(url)
         if (
             parts.scheme not in ("http", "https")
@@ -118,10 +139,21 @@ def public_get(session, url, headers):
         addresses = socket.getaddrinfo(parts.hostname, parts.port or 443, type=socket.SOCK_STREAM)
         if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
             raise ValueError("Document host is not public")
+        site = _site(parts.hostname)
+        if site in _BUSY:
+            time.sleep(max(0, _BUSY[site] - time.monotonic()))
+            _BUSY[site] = time.monotonic() + BUSY_INTERVAL
         with session.get(
             url, headers=headers, timeout=(6, 18), stream=True, allow_redirects=False
         ) as response:
+            if response.status_code == 429:
+                wait = _wait_seconds(response)
+                _BUSY[site] = time.monotonic() + min(wait, MAX_WAIT)
+                if retries < 2 and wait <= MAX_WAIT:
+                    retries += 1
+                    continue
             if response.is_redirect:
+                redirects += 1
                 url = urljoin(url, response.headers["Location"])
                 continue
             response.raise_for_status()
@@ -216,7 +248,44 @@ class BuyerDiscovery:
                 self.report("Needs review: no unique Sintel match for title, buyer and deadline")
                 return False
             self.queue = [(matched, 0)]
+        elif key := lazio.tender_key(url):
+            return self._queue_lazio(key)
+        elif source.path.startswith("/PortaleAppalti/") and not self._robots_allow(url):
+            self.report(f"Needs review: {source.hostname} asks automated tools not to use this page")
+            return False
 
+        return True
+
+    def _robots_allow(self, url):
+        """Follow the site's robots.txt. A site without readable rules allows access."""
+        rules = RobotFileParser()
+        try:
+            with public_get(self.session, urljoin(url, "/robots.txt"), self.headers) as response:
+                body = next(response.iter_content(100_000), b"")
+        except (ValueError, OSError, requests.RequestException):
+            return True
+        rules.parse(body.decode("utf-8", errors="replace").splitlines())
+        return rules.can_fetch(self.headers.get("User-Agent", "*"), url)
+
+    def _queue_lazio(self, key):
+        try:
+            files = lazio.fetch_attachments(self.session, key, self.headers)
+        except (ValueError, requests.RequestException) as exc:
+            self.report(f"Needs review: could not read the Lazio attachment feed: {exc}")
+            return False
+        self.queue = []
+        for name, target, checksum in files:
+            decision, reason = selection(name)
+            if decision == "review" and PACKAGE.search(name) and name.lower().endswith(".zip"):
+                decision = "selected"
+            entry = dict(name=name, url=target, status=decision, reason=reason, sha256=checksum)
+            self.listed[target] = entry
+            if decision == "selected":
+                entry.update(status="review", reason="Download pending")
+                self.labels[target] = self.filenames[target] = name
+                self.queue.append((target, 1))
+        if not files:
+            self.report("Needs review: no attachments in the Lazio feed")
         return True
 
     def _fetch(self, link, depth):
@@ -227,12 +296,23 @@ class BuyerDiscovery:
         meta = dest.with_suffix(".json")
         request_headers = dict(self.headers)
         cached = dest if dest.exists() else dest.with_suffix(".docx")
+        for candidate in sorted(self.folder.glob(f"buyer-{key}.*")):
+            if not cached.exists() and candidate.suffix != ".json":
+                cached = candidate
         expected = self.listed.get(link, {}).get("sha256")
         # A matching checksum proves the cached copy is still current.
         if expected and cached.is_file() and hashlib.sha256(cached.read_bytes()).hexdigest() == expected:
             self.listed[link].update(status="saved", path=str(cached))
             self.saved_links[link] = str(cached)
             yield cached
+            return
+
+        # Packages and signed files differ from their saved contents, so compare
+        # the published checksum with the one recorded at download time.
+        if expected and (files := self._recorded_files(meta, expected)):
+            self.listed[link].update(status="saved", files=[str(path) for path in files])
+            self.saved_links[link] = str(files[0])
+            yield from files
             return
 
         # Otherwise ask the server whether the cached copy changed.
@@ -289,13 +369,41 @@ class BuyerDiscovery:
             # Sniff the first chunk to distinguish files from HTML pages.
             chunks = response.iter_content(16384)
             first = next(chunks, b"")
+            if response.status_code == 202 and not first:
+                self.report(f"Needs review: the site requires a browser check: {link}")
+                return
             signed = ".pdf.p7m" in unquote(link + response.headers.get("Content-Disposition", "")).lower()
             archive = first.startswith(b"PK\x03\x04")
             listed_file = link in self.listed
             if first.startswith(b"%PDF-") or archive or signed or listed_file:
-                yield from self._save_file(link, dest, response, first, chunks, signed, archive)
+                files = []
+                for path in self._save_file(link, dest, response, first, chunks, signed, archive):
+                    files.append(path)
+                    yield path
+                self._record_files(link, meta, files)
                 return
             self._read_page(link, depth, public_tab, response, first, chunks)
+
+    @staticmethod
+    def _recorded_files(meta, checksum):
+        try:
+            info = json.loads(meta.read_text())
+            files = [Path(path) for path in info["files"]]
+        except (OSError, ValueError, KeyError, TypeError):
+            return []
+        return files if info.get("sha256") == checksum and all(path.is_file() for path in files) else []
+
+    def _record_files(self, link, meta, files):
+        """Remember which files came from a download with a published checksum."""
+        checksum = self.listed.get(link, {}).get("sha256")
+        if not checksum or not files:
+            return
+        try:
+            info = json.loads(meta.read_text())
+        except (OSError, ValueError):
+            info = {"url": link}
+        info.update(sha256=checksum, files=[str(path) for path in files])
+        meta.write_text(json.dumps(info))
 
     def _save_file(self, link, dest, response, first, chunks, signed, archive):
         listed_file = link in self.listed
@@ -454,6 +562,9 @@ class BuyerDiscovery:
             if len(body) + len(chunk) > 2_000_000:
                 raise ValueError("Buyer page exceeds 2 MB")
             body.extend(chunk)
+        if unpublished(body):
+            self.report(UNPUBLISHED)
+            return
         if b"<title>human verification</title>" in body.lower():
             self.report(f"Needs review: human verification required: {link}")
             return
@@ -574,6 +685,9 @@ class BuyerDiscovery:
                 )
             )
             name = unquote(urlsplit(target).path.split("/")[-1])
+            # TuttoGare sites link this platform manual from every page.
+            if name == "norme_tecniche.php":
+                continue
 
             # JavaScript download buttons: use the label from the page.
             if href in parser.downloads:
