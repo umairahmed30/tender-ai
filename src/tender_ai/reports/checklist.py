@@ -226,7 +226,8 @@ def _certificates_and_guarantees(lines, i, line, text, bullet, list_status):
 def _duration_and_scoring(lines, i, line, text):
     if re.search(
         r"durata (?:del contratto|dell.appalto|della fornitura|del servizio)|contract (?:term|duration)|"
-        r"(?:^|riepilogo )durata\s*[:–-]?\s*\d+|contract (?:will last|runs for)",
+        r"(?:^|riepilogo )durata\s*[:–-]?\s*\d+|contract (?:will last|runs for)|"
+        r"(?:contratto|appalto|accordo quadro) (?:ha|avrà) (?:la |una )?durata di",
         line,
         re.I,
     ):
@@ -366,6 +367,15 @@ def render_checklist(report, destination):
         lines.append(" ".join(check["reasons"]))
         if key == "deadline" and report["ted_deadline_dates"]:
             lines.append("- Saved TED notice — " + ", ".join(report["ted_deadline_dates"]))
+        if key == "deadline":
+            for change in report["deadline_changes"]["changes"]:
+                before = f" (before: {change['previous']})" if change["previous"] else ""
+                lines.append(
+                    f"- [ ] Changed by a later notice — **{change['value']}**{before} · {link(change)}"
+                )
+            for pause in report["deadline_changes"]["suspensions"]:
+                when = f" on {pause['issued']}" if pause["issued"] else ""
+                lines.append(f"- [ ] Suspension notice{when} · {link(pause)}")
         shown = set()
         for item in report["fields"][key]:
             label = item.get("basis", "Document")

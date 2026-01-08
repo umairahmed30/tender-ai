@@ -51,6 +51,23 @@ class ChecklistTests(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertTrue(all(i["conflict"] for i in rows))
 
+    def test_duration_stated_as_a_sentence(self):
+        for text, expected in (
+            ("L’accordo quadro ha la durata di 4 anni (156 settimane) dalla sottoscrizione.", "4 anni"),
+            ("Il contratto avrà durata di 12 mesi con decorrenza dal 01/04/2027.", "12 mesi"),
+        ):
+            with self.subTest(text=text):
+                rows = sample(text)["checklist"]["duration"]
+                self.assertEqual([row["detail"] for row in rows], [expected])
+
+    def test_other_durations_are_not_the_contract_duration(self):
+        for text in (
+            "La garanzia ha una durata di 24 mesi.",
+            "In caso di proroga il contratto avrà durata di 6 mesi.",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(sample(text)["checklist"]["duration"], [])
+
     def test_ocr_cannot_confirm_a_requirement(self):
         report = sample("A site visit is mandatory.", "ocr")
         self.assertEqual(report["checklist"]["visit"][0]["status"], "review")
