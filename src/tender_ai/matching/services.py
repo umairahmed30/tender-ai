@@ -18,6 +18,11 @@ def validate_profile(profile):
             or not all(isinstance(a, str) and a.strip() for a in aliases)
         ):
             raise ValueError("Give each service at least one search phrase.")
+    turnover = profile.get("annual_turnover_eur_ex_vat")
+    if turnover is not None:
+        amounts = turnover.values() if isinstance(turnover, dict) else [None]
+        if not all(type(a) in (int, float) and 0 <= a < float("inf") for a in amounts):
+            raise ValueError("annual_turnover_eur_ex_vat must map each year to an amount in euros.")
     for key in ("cpv_prefixes", "regions", "certifications"):
         if key in profile:
             values = profile[key]

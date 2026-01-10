@@ -87,6 +87,14 @@ class MatchingTests(unittest.TestCase):
         self.assertEqual(conflict["status"], "conflict")
         self.assertEqual(parse_requirement([("docs/x.pdf", 1, "Nessun requisito")])["status"], "unknown")
 
+        # A real notice uses "3 anni migliori anche non consecutivi"; the narrow
+        # rule must not guess and must leave it for human review.
+        variant = (
+            "un importo minimo, anche cumulato, pari a € 1.500.000,00 IVA esclusa "
+            "(sommatoria dei 3 anni migliori anche non consecutivi)"
+        )
+        self.assertEqual(parse_requirement([("docs/bando.pdf", 10, variant)])["status"], "unknown")
+
     def test_turnover_signal_compares_best_three_years(self):
         pages = [("docs/disciplinare.pdf", 13, TURNOVER_CLAUSE.format(amount="700.000,00"))]
         passing = turnover_signal(profile(amount=250000), pages, "2026-12-01")
@@ -140,6 +148,9 @@ class MatchingTests(unittest.TestCase):
             validate_profile({**profile(), "cpv_prefixes": "796"})
         with self.assertRaises(ValueError):
             validate_profile({**profile(), "regions": [""]})
+        for turnover in ("abc", {"2025": "200000"}, {"2025": -1}, {"2025": float("nan")}):
+            with self.assertRaises(ValueError):
+                validate_profile({**profile(), "annual_turnover_eur_ex_vat": turnover})
 
     def test_evaluate_database_reads_columns_and_pages(self):
         db = sqlite3.connect(":memory:")

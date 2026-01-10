@@ -3,6 +3,8 @@
 import re
 from pathlib import Path
 
+from tender_ai.extraction.requirements import cached_requirements, describe
+
 ELIGIBILITY = re.compile(
     r"fatturato (?:globale|minimo|specifico)|iscrizione (?:nel|al) registro"
     r"|iscritt[oa] (?:nel|al) registro delle imprese|iscrizione in un registro commerciale"
@@ -12,6 +14,36 @@ ELIGIBILITY = re.compile(
     re.I,
 )
 TOC = re.compile(r"\.{4,}")
+
+
+def _stated_rules(pages, profile):
+    """List the rules found in the documents, naming certificates missing from the profile."""
+    items = [
+        item
+        for item in cached_requirements(pages)
+        if item["kind"] in ("similar_work", "insurance", "registration", "soa")
+        or item.get("use") == "required"
+    ]
+    if not items:
+        return None
+    detail = "Check these rules: " + "; ".join(f"{item['title']} ({describe(item)})" for item in items) + "."
+    held = re.sub(r"\W", "", " ".join(profile.get("certifications", []))).upper()
+    needed = [item["title"] for item in items if item["kind"] == "certificate"]
+    missing = [name for name in needed if re.sub(r"\W", "", name).upper() not in held]
+    if missing:
+        detail += " Required but not in the profile: " + ", ".join(missing) + "."
+    if profile.get("certifications"):
+        detail += " Declared certifications: " + ", ".join(profile["certifications"]) + "."
+    evidence = [
+        {
+            "source": item["source"],
+            "page": item["page"],
+            "excerpt": item["excerpt"],
+            "label": f"{Path(item['source']).name}, p. {item['page']}",
+        }
+        for item in items[:8]
+    ]
+    return {"name": "eligibility", "status": "review", "detail": detail, "evidence": evidence}
 
 
 def eligibility_signal(pages, profile):
@@ -29,6 +61,9 @@ def eligibility_signal(pages, profile):
             "detail": "Documents are not indexed, so eligibility was not checked.",
             "evidence": [],
         }
+
+    if signal := _stated_rules(pages, profile):
+        return signal
 
     evidence = []
     seen = set()

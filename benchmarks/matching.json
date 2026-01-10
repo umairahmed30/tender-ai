@@ -130,7 +130,8 @@
           "services": "pass",
           "cpv": "pass",
           "region": "pass",
-          "deadline": "pass"
+          "deadline": "pass",
+          "turnover": "unknown"
         }
       }
     },

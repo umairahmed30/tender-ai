@@ -1,0 +1,291 @@
+[
+  {
+    "group": "Buyer PDF",
+    "tender_id": "858040-2026",
+    "title": "Italia – Servizi di assistenza sociale per disabili – Comune di Riano assistenza specialistica",
+    "buyer": "Città metropolitana di Roma Capitale",
+    "file": "data/docs/858040-2026/buyer-4be13adc27fee525.pdf",
+    "pages": 46,
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "1838359.00",
+        6
+      ],
+      "cpv": null,
+      "duration": [
+        "4 anni",
+        6
+      ],
+      "guarantee": [
+        "1%",
+        14
+      ]
+    },
+    "quotes": {
+      "contract_value": "il valore globale stimato dell’accordo quadro è pari ad € 1.838.359,00",
+      "duration": "L’accordo quadro ha la durata di 4 anni",
+      "guarantee": "garanzia provvisoria pari a all’1% del valore complessivo"
+    },
+    "clause_files": [
+      "data/docs/858040-2026/buyer-e970fd559fbfc4bd.pdf",
+      "data/docs/858040-2026/buyer-b6ac7528ada8425c.pdf"
+    ],
+    "notes": "Deadline: the file refers to the bando (p. 16), which is not saved; TED says 2027-01-18. No CPV printed.",
+    "status": "draft",
+    "requirements": {
+      "turnover": [
+        "2673976.72",
+        9
+      ],
+      "similar_work": [
+        "1336988.36",
+        10
+      ],
+      "penalty_rate": [
+        "€250",
+        14
+      ],
+      "penalty_cap": null
+    }
+  },
+  {
+    "group": "Buyer PDF",
+    "tender_id": "860787-2026",
+    "title": "Italia – Dispositivi e prodotti medici vari – SERVICE/NOLEGGIO, COMPRENSIVA DI MANUTENZIONE E ASSISTENZA TECNICA FULL RISK, DI VENTILATORI POLMONARI A DUE LIVELLI DI PRESSIONE E DEL RELATIVO MATERIALE CONSUMABILE, NECESSARI PER LA A.O.U.C POLICLI",
+    "buyer": "A.O.U. Policlinico BARI",
+    "file": "data/docs/860787-2026/buyer-aaf02ce2fbedfe55.pdf",
+    "pages": 57,
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "1887080.00",
+        9
+      ],
+      "cpv": [
+        "33190000-8",
+        9
+      ],
+      "duration": [
+        "36 mesi",
+        8
+      ],
+      "guarantee": [
+        "2%",
+        16
+      ]
+    },
+    "quotes": {
+      "contract_value": "ammonta a € 1.887.080,00",
+      "cpv": "CPV 33190000-8",
+      "duration": "La durata dell’appalto è di n. 36 (trentasei) mesi",
+      "guarantee": "pari al 2% dell’importo totale a base di gara"
+    },
+    "clause_files": [
+      "data/docs/860787-2026/buyer-289b355a908523bf.pdf",
+      "data/docs/860787-2026/buyer-108f90bd6b277aee.pdf"
+    ],
+    "notes": "Deadline: no date printed in this file; TED says 2027-01-12. A second CPV, 33157400-9, is printed on p. 9. Value includes options; the base amount is 1088700.00 (p. 8).",
+    "status": "draft",
+    "requirements": {
+      "turnover": null,
+      "similar_work": null,
+      "penalty_rate": [
+        "0.1%",
+        22
+      ],
+      "penalty_cap": null
+    }
+  },
+  {
+    "group": "Buyer PDF",
+    "tender_id": "862841-2026",
+    "title": "Italia – Apparecchi per endoscopia e endochirurgia – acquisto di n.1 colonna endoscopica per diagnostica broncoscopica periferica e relativo materiale di consumo per 5 anni",
+    "buyer": "ASST DELLA VALCAMONICA",
+    "file": "data/docs/862841-2026/buyer-307bb6005748b1f1.pdf",
+    "pages": 13,
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "360000.00",
+        2
+      ],
+      "cpv": null,
+      "duration": [
+        "5 anni",
+        2
+      ],
+      "guarantee": null
+    },
+    "quotes": {
+      "contract_value": "importo stimato in € 360.000,00",
+      "duration": "materiale di consumo per 5 anni"
+    },
+    "clause_files": [],
+    "notes": "No deadline, CPV or bid guarantee printed in this file; TED says the deadline is 2027-01-11.",
+    "status": "draft",
+    "requirements": {
+      "turnover": [
+        "360000",
+        14
+      ],
+      "similar_work": [
+        "250000",
+        14
+      ],
+      "penalty_rate": null,
+      "penalty_cap": null
+    }
+  },
+  {
+    "group": "Buyer PDF",
+    "tender_id": "862987-2026",
+    "title": "Italia – Servizi fognari, di raccolta dei rifiuti, di pulizia e ambientali – AVVISO DI ASTA PUBBLICA PER LA COMPRAVENDITA DEL RIFIUTO MULTIMATERIALE LEGGERO EER. 15.01.06 PROVENIENTE DALLA RACCOLTA DIFFERENZIATA NEI COMUNI GESTITI DA ASM PAVIA S.P.A.",
+    "buyer": "Asm Pavia Spa",
+    "file": "data/docs/862987-2026/buyer-787f33ecb513fe31.pdf",
+    "pages": 13,
+    "expected": {
+      "deadline": null,
+      "contract_value": null,
+      "cpv": null,
+      "duration": [
+        "12 mesi",
+        2
+      ],
+      "guarantee": null
+    },
+    "quotes": {
+      "duration": "Il contratto avrà durata di 12 mesi"
+    },
+    "clause_files": [
+      "data/docs/862987-2026/buyer-b7b36eb7bf009a49.pdf"
+    ],
+    "notes": "Only a unit price is printed (110.00 euro per tonne, p. 2), so contract_value is null. A cauzione provvisoria is mentioned on p. 10 without a percentage. TED deadline: 2027-01-26.",
+    "status": "draft",
+    "requirements": {
+      "turnover": null,
+      "similar_work": null,
+      "penalty_rate": [
+        "1.5‰",
+        10
+      ],
+      "penalty_cap": [
+        "10%",
+        10
+      ]
+    }
+  },
+  {
+    "group": "Buyer PDF",
+    "tender_id": "864477-2026",
+    "title": "Italia – Servizi architettonici, di ingegneria e pianificazione – PROCEDURA DI GARA APERTA - SERVIZI DI INGEGNERIA E ARCHITETTURA RELATIVI ALLA REDAZIONE DEL PROGETTO DI FATTIBILITÀ TECNICO-ECONOMICA (PFTE), PROGETTO ESECUTIVO (PE) E COLLABORAZIONE ALLA DIREZIONE DEI LAVORI PER LA FASE ESECUTIVA RELATIVAMENTE AI “LAVORI DI RESTAURO E ADEGUAMENTO VOLTI A GARANTIRE L’ACCESSIBILITÀ E LA FRUIBILITÀ DEL BATTISTERO DI SAN GIOVANNI A CANOSA DI PUGLIA”",
+    "buyer": "Soprintendenza Archeologia, Belle Arti e Paesaggio per le Province di Barletta-Andria-Trani e Foggia",
+    "file": "data/docs/864477-2026/buyer-58ca710cde7ed360.pdf",
+    "pages": 44,
+    "expected": {
+      "deadline": [
+        "2027-01-15 12:00",
+        23
+      ],
+      "contract_value": [
+        "150643.94",
+        9
+      ],
+      "cpv": [
+        "71240000-2",
+        9
+      ],
+      "duration": [
+        "355 giorni",
+        10
+      ],
+      "guarantee": [
+        "2%",
+        20
+      ]
+    },
+    "quotes": {
+      "deadline": "entro e non oltre le ore 12.00 del giorno 15/01/2027",
+      "contract_value": "L’importo a base di gara è pari a € 150.643,94",
+      "cpv": "CPV 71240000-2",
+      "duration": "è stabilito in 355 giorni naturali e consecutivi",
+      "guarantee": "garanzia provvisoria pari al 2% del valore"
+    },
+    "clause_files": [
+      "data/docs/864477-2026/buyer-e660916bcd7f5b26.pdf",
+      "data/docs/864477-2026/buyer-0db0e1a5ba858ea1.pdf"
+    ],
+    "notes": "CHECK: the 2% guarantee applies only to the works-management part (1015.22 euro), not the whole contract. Duration is the total of three phases (75 + 40 + 240 days).",
+    "status": "draft",
+    "requirements": {
+      "turnover": [
+        "150643.94",
+        17
+      ],
+      "similar_work": [
+        "x0.4",
+        17
+      ],
+      "penalty_rate": [
+        "0.5–1.5‰",
+        4
+      ],
+      "penalty_cap": [
+        "10%",
+        5
+      ]
+    }
+  },
+  {
+    "group": "Buyer PDF",
+    "tender_id": "866636-2026",
+    "title": "Italia – Dispositivi e prodotti medici vari – FORNITURA TRIENNALE DI DISPOSITIVI MEDICI PER L’ALLESTIMENTO E LA SOMMINISTRAZIONE DI FARMACI ANTIBLASTICI PER LE ESIGENZE DELL’A.O.U. “LUIGI VANVITELLI”.",
+    "buyer": "A.O.U. \"LUIGI VANVITELLI\"",
+    "file": "data/docs/866636-2026/buyer-62b2db0a4061e329.pdf",
+    "pages": 32,
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "1131463.28",
+        7
+      ],
+      "cpv": null,
+      "duration": [
+        "36 mesi",
+        7
+      ],
+      "guarantee": [
+        "2%",
+        15
+      ]
+    },
+    "quotes": {
+      "contract_value": "valore globale stimato dell’appalto è pari ad € 1.131.463,28",
+      "duration": "(escluse le eventuali opzioni) è di 36 mesi",
+      "guarantee": "garanzia provvisoria pari a 2% del valore complessivo"
+    },
+    "clause_files": [
+      "data/docs/866636-2026/buyer-c729edab0da10767.pdf"
+    ],
+    "notes": "Deadline: the file refers to the platform (p. 17); TED says 2027-01-18. No CPV printed. Value is the overall estimate across lots, with options.",
+    "status": "draft",
+    "requirements": {
+      "turnover": [
+        "x2",
+        13
+      ],
+      "similar_work": [
+        "x1",
+        13
+      ],
+      "penalty_rate": [
+        "0.5–1.5‰",
+        8
+      ],
+      "penalty_cap": [
+        "10%",
+        8
+      ]
+    }
+  }
+]

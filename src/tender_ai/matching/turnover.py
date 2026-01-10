@@ -4,6 +4,8 @@ import re
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from tender_ai.extraction.requirements import cached_requirements, describe
+
 # Deliberately narrow: only clauses stating the supported five-year rule and a
 # single euro minimum are interpreted. Other wordings stay open for review.
 REQUIREMENT = re.compile(
@@ -65,11 +67,70 @@ def citation(path, page):
     return f"{Path(str(path)).name}, p. {page}"
 
 
+def _other_wording(profile, pages, publication_date):
+    """Compare turnover rules written in other ways.
+
+    These are read less strictly, and companies can bid together, so a shortfall
+    asks for review instead of ruling the tender out.
+    """
+    items = [item for item in cached_requirements(pages) if item["kind"] == "turnover"]
+    if not items:
+        return None
+    signal = {
+        "name": "turnover",
+        "status": "review",
+        "detail": "Check the turnover rule: " + "; ".join(describe(item) for item in items) + ".",
+        "evidence": [
+            {
+                "source": item["source"],
+                "page": item["page"],
+                "excerpt": item["excerpt"],
+                "label": citation(item["source"], item["page"]),
+            }
+            for item in items
+        ],
+    }
+    if all(item.get("none") for item in items):
+        return {**signal, "status": "pass", "detail": "The documents say that no turnover is required."}
+    item = items[0]
+    comparable = (
+        len(items) == 1
+        and item.get("amounts")
+        and item["period"] == "best 3 of the last 5 years"
+        and "medio" not in item["excerpt"].lower()
+        and not item["title"].endswith("premiums")
+    )
+    if not comparable:
+        return signal
+    try:
+        best = best_three(profile["annual_turnover_eur_ex_vat"], int(str(publication_date)[:4]))
+    except (KeyError, TypeError, ValueError):
+        return signal
+    total = sum(amount for amount, _ in best)
+    lowest, highest = (pick(Decimal(value) for value in item["amounts"]) for pick in (min, max))
+    if total >= highest:
+        return {
+            **signal,
+            "status": "pass",
+            "detail": f"Minimum €{highest:,.2f}; profile best three years = €{total:,.2f}.",
+        }
+    if total >= lowest:
+        detail = f"Enough for some lots only: minimums €{lowest:,.2f} to €{highest:,.2f}"
+    else:
+        detail = f"May not qualify alone: minimum €{lowest:,.2f}"
+    return {
+        **signal,
+        "detail": f"{detail}; profile best three years = €{total:,.2f}. A joint bid may be possible.",
+    }
+
+
 def turnover_signal(profile, pages, publication_date):
     """Return a pass/fail/review/unknown signal for the turnover rule."""
     pages = list(pages or [])
     requirement = parse_requirement(pages)
     if requirement["status"] == "unknown":
+        if other := _other_wording(profile, pages, publication_date):
+            return other
         detail = (
             "No supported turnover clause found in indexed documents."
             if pages
