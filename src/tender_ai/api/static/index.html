@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tender AI · Italian public tenders</title>
+    <meta
+      name="description"
+      content="Browse saved Italian public tender notices, screen them against a company profile and ask cited questions about buyer documents."
+    >
+    <link rel="stylesheet" href="/ui/app.css">
+    <script defer src="/ui/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">TA</span>
+        <div>
+          <h1>Tender AI</h1>
+          <p class="tagline">Italian public tenders · evidence-first screening</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <label class="key-field" for="api-key">
+          <span>API key</span>
+          <input
+            id="api-key"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="optional"
+            aria-describedby="api-key-hint"
+          >
+        </label>
+        <a class="doc-link" href="/docs" target="_blank" rel="noreferrer">API docs ↗</a>
+      </div>
+    </header>
+
+    <section class="status-strip" aria-label="Service status">
+      <span id="health-status" class="health-pill" data-state="loading">Checking service…</span>
+      <span id="health-tenders" class="stat"></span>
+      <span id="health-indexed" class="stat"></span>
+      <span id="health-ai" class="stat"></span>
+    </section>
+    <p id="api-key-hint" class="sr-only">
+      Only needed when the server has TENDER_API_KEY configured. Stored in this browser only.
+    </p>
+
+    <main>
+      <nav class="tabs" role="tablist" aria-label="Workspace">
+        <button
+          type="button"
+          role="tab"
+          id="tab-tenders"
+          aria-controls="panel-tenders"
+          aria-selected="true"
+          class="tab active"
+        >Tenders</button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-match"
+          aria-controls="panel-match"
+          aria-selected="false"
+          class="tab"
+        >Match profile</button>
+      </nav>
+
+      <section id="panel-tenders" role="tabpanel" aria-labelledby="tab-tenders" class="panel">
+        <div class="split">
+          <div class="list-column">
+            <form id="search-form" class="search-bar" role="search">
+              <label class="sr-only" for="search-query">Search notices</label>
+              <input
+                id="search-query"
+                type="search"
+                placeholder="Search title, buyer, CPV, place…"
+                maxlength="200"
+                autocomplete="off"
+              >
+              <button type="submit" class="button primary">Search</button>
+              <div class="filters">
+                <label class="checkbox"><input id="open-only" type="checkbox" checked><span>Open tenders only</span></label>
+                <label class="checkbox"><input id="with-documents" type="checkbox"><span>With buyer documents</span></label>
+                <label class="sort-field" for="sort-order">
+                  <span>Sort by</span>
+                  <select id="sort-order">
+                    <option value="deadline">Closest deadline</option>
+                    <option value="value">Highest value</option>
+                    <option value="published">Newest</option>
+                  </select>
+                </label>
+              </div>
+            </form>
+            <p id="tender-summary" class="result-summary" aria-live="polite">Loading notices…</p>
+            <div id="tender-list" class="card-list"></div>
+            <div class="pager">
+              <button id="prev-page" type="button" class="button ghost" disabled>Previous</button>
+              <span id="page-label" class="page-label"></span>
+              <button id="next-page" type="button" class="button ghost" disabled>Next</button>
+            </div>
+          </div>
+
+          <aside id="detail-panel" class="detail-column" aria-live="polite">
+            <div class="empty-state">
+              <h2>Inspect a notice</h2>
+              <p>Choose a tender to see its deadline history, value, buyer page and cited document answers.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="panel-match" role="tabpanel" aria-labelledby="tab-match" class="panel" hidden>
+        <div class="match-layout">
+          <form id="match-form" class="match-form card">
+            <h2>Company profile</h2>
+            <p class="muted">
+              Scores are advisory signals with cited evidence. A person must review every shortlist.
+            </p>
+            <label class="field-label" for="profile-json">Profile JSON</label>
+            <textarea id="profile-json" spellcheck="false" rows="20"></textarea>
+            <div class="form-row">
+              <label class="field-label" for="match-today">Screening date</label>
+              <input id="match-today" type="date">
+            </div>
+            <label class="checkbox">
+              <input id="match-all" type="checkbox">
+              <span>Include rejected and expired notices</span>
+            </label>
+            <button type="submit" class="button primary">Rank notices</button>
+            <p id="match-error" class="error" role="alert" hidden></p>
+          </form>
+
+          <div id="match-results" class="match-results" aria-live="polite">
+            <div class="empty-state">
+              <h2>Screen the saved notices</h2>
+              <p>Edit the profile and run a match to see scores, decisions and cited signal evidence.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>
+        Drafting aid only · verify every cited page · no legal or eligibility determination
+      </p>
+    </footer>
+  </body>
+</html>

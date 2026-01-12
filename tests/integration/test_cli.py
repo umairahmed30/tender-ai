@@ -33,7 +33,7 @@ from tender_ai import cli  # noqa: E402
 
 class DispatchTests(unittest.TestCase):
     def test_registered_commands_point_to_package_modules(self):
-        for name in ("enrich", "ask", "match", "benchmark-matching", "benchmark-rag"):
+        for name in ("enrich", "ask", "index", "match", "serve", "benchmark-matching", "benchmark-rag"):
             self.assertIn(name, cli.COMMANDS)
         for module_name, entry in cli.COMMANDS.values():
             path = ROOT / "src" / "tender_ai" / (module_name.replace(".", "/") + ".py")
@@ -62,5 +62,5 @@ class DispatchTests(unittest.TestCase):
             capture_output=True,
             text=True,
         )
-        for name in ("enrich", "ask", "match", "benchmark-matching", "benchmark-rag"):
+        for name in ("enrich", "ask", "index", "match", "serve", "benchmark-matching", "benchmark-rag"):
             self.assertIn(name, result.stdout)
