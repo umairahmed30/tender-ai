@@ -17,3 +17,21 @@ the attachment inventories under data/docs before assuming a file set is complet
 Use `.venv/bin/python src/tender.py refresh` for retries, a fresh batch and a
 coverage update. Add `--daily` to keep the process running. Run extraction
 separately for each selected tender.
+
+## Official TED data for every tender
+
+```bash
+.venv/bin/python src/tender.py notices --add 200
+.venv/bin/python src/tender.py collect --pending-only --limit 100
+```
+
+`notices` reads TED's public API. It stores the current deadline and time, value,
+duration, requirements and every earlier deadline of the same procedure. A tender
+without buyer files gets `ted-notice.txt`, a citable summary of the public notice.
+It is removed once real buyer files arrive. `--add` first saves new open tenders,
+one per procedure. The second command visits only sites that usually allow
+automated collection.
+
+Some sites block automated tools or forbid them in robots.txt. The collector
+respects that. Use `import-docs --list` and `import-docs --tender-id ID FOLDER`
+for files saved by hand.

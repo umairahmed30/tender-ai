@@ -37,9 +37,15 @@ scripts call the same dispatcher and accept the same command options.
    refusal accuracy and skip notices whose local pages are missing.
 6. The unified CLI exposes `ingest`, `enrich`, `download`, `collect`, `refresh`,
    `setup-ai`, `extract`, `check-documents`, `check-extraction`, `check-fields`,
-   `brief`, `search`, `ask`, `match`, `benchmark`, `benchmark-matching` and
-   `benchmark-rag`. The older `src/*.py` launchers delegate to the same
-   dispatcher.
+   `brief`, `search`, `ask`, `index`, `match`, `serve`, `benchmark`,
+   `benchmark-matching` and `benchmark-rag`. The older `src/*.py` launchers
+   delegate to the same dispatcher.
+7. [The API](../src/tender_ai/api/) wraps the same services in FastAPI:
+   notice search/detail, profile matching and cited questions. It keeps the
+   engine's evidence contract and adds optional API-key and CORS settings. The
+   dependency-free `/ui` workspace in `api/static/` consumes those endpoints
+   for tender browsing, profile screening and cited questions. See
+   [the API guide](api.md).
 
 The [database package](../src/tender_ai/database/) owns SQLite connections,
 table creation, page replacement and chunk-index storage. Existing notice and
@@ -61,9 +67,12 @@ Decision ordering puts hard exclusions (`outside_region`, `ineligible`,
 
 ## Retrieval pipeline
 
-`rag/ask.py` ensures page text exists (extracting PDFs on demand), calls
-`semantic_search.build_index()`, then `answer.answer_question()`. Indexing skips
-work when the page fingerprint and model ID in `chunk_index` are current.
+`rag/ask.py` ensures page text exists (extracting supported saved documents on
+demand), calls `semantic_search.build_index()`, then `answer.answer_question()`.
+`rag/index_tenders.py` reuses the same fingerprint-aware extraction and
+embedding steps to prepare saved tenders in a batch, reporting failures per
+notice. Indexing skips work when the page fingerprint and model ID in
+`chunk_index` are current.
 `rag/query.py` detects topics (deadline, clarification deadline, CPV, turnover,
 value, guarantee, penalties, duration, subject, etc.), expands English question
 words into weighted Italian phrases, defines regex hints/anchors and avoid
@@ -82,19 +91,21 @@ TENDER_DATA_DIR outside the checkout for a separate dataset. This also selects
 its model directory. Benchmark answer keys still refer to their explicit files.
 Optional LLM settings for `ask --llm` are `TENDER_LLM_API_KEY`,
 `TENDER_LLM_MODEL` and `TENDER_LLM_BASE_URL` (default
-`https://api.openai.com/v1`). The local AI extra (`requirements-ai.txt`) is
-needed for embeddings and `ask`; `requirements.txt` alone is enough for core
-extraction, matching and the offline test suite.
+`https://api.openai.com/v1`). HTTP API settings are `TENDER_API_HOST`,
+`TENDER_API_PORT`, `TENDER_API_KEY` and `TENDER_CORS_ORIGINS`. The local AI extra
+(`requirements-ai.txt`) is needed for embeddings and `ask`; `requirements.txt`
+covers core extraction, matching, the HTTP API and the offline test suite.
 
 ## Validation
 
 Run `.venv/bin/python -m unittest discover -s tests -v`. Unit tests exercise
 rules, query expansion, chunking, retrieval/answer ranking, evaluation harnesses
-and matching; integration tests exercise command dispatch and database
-boundaries; end-to-end tests use local buyer documents. CI skips unavailable
-private samples and model weights. Run the full suite locally before release.
+and matching; integration tests exercise command dispatch, the HTTP API and
+database boundaries; end-to-end tests use local buyer documents. CI skips
+unavailable private samples and model weights. Run the full suite locally before
+release.
 
 The latest local development benchmarks are matching 11/11 (100%) over 132
-evaluated notices and QA 32/32 (100%: 31/31 facts, 31/31 citations, 1/1
-refusal) over six indexed tenders in extractive mode. They are small labelled
+evaluated notices and QA 39/39 (100%: 38/38 facts, 38/38 citations, 1/1
+refusal) over seven indexed tenders in extractive mode. They are small labelled
 samples and do not replace review of the cited pages.

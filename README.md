@@ -1,6 +1,6 @@
 # Tender AI
 
-Tender AI helps a bidder find Italian public tenders and prepare a draft bidding checklist. It runs from the terminal.
+Tender AI helps a bidder find Italian public tenders and prepare a draft bidding checklist. It runs from the terminal and can serve an optional local browser workspace over HTTP.
 
 A **notice** announces a tender. The buyer often publishes the actual instructions, specifications and forms on a separate website. Tender AI stores the notice, looks for relevant public files, extracts information with references to the source pages, ranks notices against a company profile and answers questions about the saved documents with page citations. A person still needs to check the results before bidding.
 
@@ -70,11 +70,11 @@ Keep the data folder private. The reports can contain complete document text. A 
 .venv/bin/python src/tender.py match --profile profiles/example-staffing.json --today 2026-12-17
 ```
 
-Run `enrich` once after upgrading an existing database so saved notices get CPV codes and place-of-performance data from TED. `match` reports a 0–100 score, a decision (`shortlist`, `review`, `reject`, `outside_region`, `ineligible` or `expired`) and separate signals for services, CPV, turnover, region, deadline and eligibility. Evidence names the notice field or the cited document page. Turnover is checked automatically only for the supported "best three of five years" clause; other eligibility clauses are surfaced for human review, never decided automatically. Use `--format json`, `--include-all`, `--tender-id`, `--limit` or `--index` (extract PDF pages first to enable document-based turnover checks).
+Run `enrich` once after upgrading an existing database so saved notices get CPV codes and place-of-performance data from TED. `match` reports a 0–100 score, a decision (`shortlist`, `review`, `reject`, `outside_region`, `ineligible` or `expired`) and separate signals for services, CPV, turnover, region, deadline and eligibility. Evidence names the notice field or the cited document page. Only one exact wording of the "best three of five years" turnover clause can mark a tender `ineligible`. Other wordings, minimums per lot, similar contracts, registers and required certificates are found by [extraction/requirements.py](src/tender_ai/extraction/requirements.py). They can lead to a warning such as "May not qualify alone", never to a rejection. Use `--format json`, `--include-all`, `--tender-id`, `--limit` or `--index` (extract document pages first to enable document-based turnover checks).
 
 ## Ask questions about saved documents
 
-`ask` retrieves passages from a tender's saved documents and answers with page citations. On first use it reads the tender PDFs locally, splits the pages into chunks and stores embeddings in SQLite; later questions reuse the index. It needs the optional local AI model.
+`ask` retrieves passages from a tender's saved documents and answers with page citations. On first use it reads supported tender files locally, splits the pages into chunks and stores embeddings in SQLite; later questions reuse the index. It needs the optional local AI model.
 
 ```bash
 .venv/bin/python -m pip install -r requirements-ai.txt
@@ -83,6 +83,36 @@ Run `enrich` once after upgrading an existing database so saved notices get CPV 
 ```
 
 Retrieval combines multilingual MiniLM embeddings with transparent Italian phrase expansion, weighted topic words and expected-value hints (for example a date for deadlines). Answers are extractive quotations with `[file, p. N]` citations by default. When evidence is weak or the question is off-topic, `ask` refuses instead of guessing. `--llm` optionally uses an OpenAI-compatible chat endpoint configured with `TENDER_LLM_API_KEY`, `TENDER_LLM_MODEL` and `TENDER_LLM_BASE_URL`; answers without a valid page citation fall back to extracts. Use `--json`, `--top`, `--min-score` or `--refresh` to adjust output. Always open the cited page; answers are evidence excerpts, not legal advice.
+
+To prepare several saved tenders ahead of time, run `index`:
+
+```bash
+.venv/bin/python src/tender.py index --limit 5
+.venv/bin/python src/tender.py index --tender-id 857524-2026
+```
+
+It extracts supported saved document pages and builds chunk embeddings, reusing unchanged tenders. Add `--refresh` to re-read pages/rebuild embeddings, or `--extract-only` to skip the AI model. Failures for one tender are reported without stopping the batch.
+
+## Serve the results over HTTP
+
+The optional HTTP layer exposes the same SQLite data, matching engine and cited
+QA through FastAPI, along with a local browser workspace. Start it locally:
+
+```bash
+.venv/bin/python src/tender.py serve --host 127.0.0.1 --port 8000
+# http://127.0.0.1:8000/ui      browser workspace
+# http://127.0.0.1:8000/docs    interactive API documentation
+```
+
+The `/ui` workspace searches and inspects saved notices, ranks them against an
+editable profile, and asks cited questions about downloaded documents. It uses
+only the local API and has no build step or external assets. Endpoints cover
+health, paginated tender search/detail, profile matching and cited questions
+(`POST /tenders/{id}/questions`). Set `TENDER_API_KEY` to require an
+`X-API-Key` header on API routes except `/health`, and `TENDER_CORS_ORIGINS` to
+allow a separate browser client. See [the API guide](docs/api.md) for request
+examples and error behavior. Questions need the optional local AI model;
+matching, the workspace and tender browsing work with the core install.
 
 ## Find the code
 
@@ -98,6 +128,7 @@ The short files in `src/` start commands. The code they run lives in [src/tender
 | Build the bidding checklist | [reports/checklist.py](src/tender_ai/reports/checklist.py) |
 | Match notices to a profile | [matching/engine.py](src/tender_ai/matching/engine.py), [matching/cli.py](src/tender_ai/matching/cli.py) |
 | Ask cited questions | [rag/semantic_search.py](src/tender_ai/rag/semantic_search.py), [rag/answer.py](src/tender_ai/rag/answer.py) |
+| Serve the HTTP API | [api/app.py](src/tender_ai/api/app.py), [api/server.py](src/tender_ai/api/server.py) |
 | Review coverage and generate briefings | [reports/](src/tender_ai/reports/) |
 | Change benchmarks | [evaluation/matching.py](src/tender_ai/evaluation/matching.py), [evaluation/retrieval.py](src/tender_ai/evaluation/retrieval.py) |
 | Refresh documents | [services/refresh_app.py](src/tender_ai/services/refresh_app.py) |
@@ -175,6 +206,7 @@ The matching and QA benchmarks run offline against the local database and extrac
 .venv/bin/python src/tender.py benchmark-rag --output-dir data/benchmarks/rag
 ```
 
-- Matching: the [matching answer key](benchmarks/matching.json) scores labelled decisions, signal statuses and evidence for example profiles, then checks the same profiles over all saved notices. Latest local run: **11/11 checks (100%)**, with 132 notices evaluated for the main staffing profile (1 shortlist, 126 reject, 5 outside_region).
-- Question answering: the [QA answer key](benchmarks/qa.json) labels expected facts, acceptable file/page citations and one off-topic refusal across six tenders with indexed pages. Latest local run: **32/32 correct answers (100%)**; facts 31/31, citations 31/31, refusal 1/1, extractive mode.
+- Matching: the [matching answer key](benchmarks/matching.json) scores labelled decisions, signal statuses and evidence for example profiles, then checks the same profiles over all saved notices. Latest run on 24 December 2026: **11/11 checks (100%)**, with 350 notices evaluated.
+- Eligibility and penalties: `benchmark-requirements` compares the clauses found with the [draft labels](benchmarks/labels/README.md), which also lists the results and their limits.
+- Question answering: the [QA answer key](benchmarks/qa.json) labels expected facts, acceptable file/page citations and one off-topic refusal across seven tenders with indexed pages (including fresh `867589-2026` cases). Latest local run: **39/39 correct answers (100%)**; facts 38/38, citations 38/38, refusal 1/1, extractive mode.
 - Both benchmarks are small development samples over the current local dataset, not estimates of production accuracy. Add labelled cases before comparing changes, and review the generated reports for warnings or skipped notices. The QA set includes subject/object questions for some tenders; ambiguous wording and unseen layouts remain a known limitation.
