@@ -1,6 +1,6 @@
-"""Command launcher. See src/tender_ai/downloader/download_docs.py for the implementation."""
+"""Compatibility launcher for tender.py download."""
 
-from tender_ai.downloader.download_docs import main
+from tender_ai.cli import run
 
 if __name__ == "__main__":
-    main()
+    run("download")

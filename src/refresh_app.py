@@ -1,6 +1,6 @@
-"""Command launcher. See src/tender_ai/services/refresh_app.py for the implementation."""
+"""Compatibility launcher for tender.py refresh."""
 
-from tender_ai.services.refresh_app import main
+from tender_ai.cli import run
 
 if __name__ == "__main__":
-    main()
+    run("refresh")

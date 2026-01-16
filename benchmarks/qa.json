@@ -1,0 +1,609 @@
+[
+  {
+    "id": "857524-deadline",
+    "tender_id": "857524-2026",
+    "question": "What is the bid submission deadline?",
+    "contains": [
+      "11/01/2027"
+    ],
+    "sources": [
+      {
+        "file_contains": "disciplinare",
+        "page": 18
+      }
+    ],
+    "note": "The bando prints 11/12/2027; the disciplinare timing table says 11/01/2027. The answer must cite the source page so a reviewer can resolve the inconsistency."
+  },
+  {
+    "id": "857524-value",
+    "tender_id": "857524-2026",
+    "question": "What is the estimated contract value?",
+    "contains": [
+      "695.250,01"
+    ],
+    "sources": [
+      {
+        "file_contains": "disciplinare",
+        "page": 8
+      },
+      {
+        "file_contains": "contratto",
+        "page": 10
+      }
+    ],
+    "note": "The contract article 12 and the disciplinare table state the same maximum value."
+  },
+  {
+    "id": "857524-cpv",
+    "tender_id": "857524-2026",
+    "question": "What is the CPV code?",
+    "contains": [
+      "79620000"
+    ],
+    "sources": [
+      {
+        "file_contains": "bando",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "id": "857524-turnover",
+    "tender_id": "857524-2026",
+    "question": "What turnover is required to participate?",
+    "contains": [
+      "695.250,01"
+    ],
+    "sources": [
+      {
+        "file_contains": "disciplinare",
+        "page": 13
+      }
+    ]
+  },
+  {
+    "id": "857524-guarantee",
+    "tender_id": "857524-2026",
+    "question": "What is the bid guarantee?",
+    "contains": [
+      "17.737,18"
+    ],
+    "sources": [
+      {
+        "file_contains": "disciplinare",
+        "page": 16
+      }
+    ]
+  },
+  {
+    "id": "857524-duration",
+    "tender_id": "857524-2026",
+    "question": "What is the contract duration?",
+    "contains": [
+      "24 mesi"
+    ],
+    "sources": [
+      {
+        "file_contains": "contratto",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "id": "857524-clarification-deadline",
+    "tender_id": "857524-2026",
+    "question": "When is the deadline for clarification questions?",
+    "contains": [
+      "28/12/2026"
+    ],
+    "sources": [
+      {
+        "file_contains": "disciplinare",
+        "page": 18
+      }
+    ]
+  },
+  {
+    "id": "857524-penalties",
+    "tender_id": "857524-2026",
+    "question": "What penalties apply for late delivery?",
+    "contains": [
+      "100,00"
+    ],
+    "sources": [
+      {
+        "file_contains": "capitolato",
+        "page": 9
+      }
+    ],
+    "note": "The capitolato also sets €200/day from day 6 to day 10 and a 0.5‰–1.5‰ daily penalty for other non-conformities."
+  },
+  {
+    "id": "857524-off-topic-refusal",
+    "tender_id": "857524-2026",
+    "question": "Who won the 2022 World Cup?",
+    "expect_refusal": true
+  },
+  {
+    "id": "761794-deadline",
+    "tender_id": "761794-2026",
+    "question": "What is the bid submission deadline?",
+    "contains": [
+      "17/11/2026"
+    ],
+    "sources": [
+      {
+        "file_contains": "disciplinare",
+        "page": 18
+      }
+    ]
+  },
+  {
+    "id": "761794-value",
+    "tender_id": "761794-2026",
+    "question": "What is the estimated contract value?",
+    "contains": [
+      "464.754,10"
+    ],
+    "sources": [
+      {
+        "file_contains": "disciplinare",
+        "page": 3
+      },
+      {
+        "file_contains": "determina",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "id": "761794-cpv",
+    "tender_id": "761794-2026",
+    "question": "What is the CPV code?",
+    "contains": [
+      "39161000"
+    ],
+    "sources": [
+      {
+        "file_contains": "bando",
+        "page": 2
+      },
+      {
+        "file_contains": "disciplinare",
+        "page": 3
+      }
+    ]
+  },
+  {
+    "id": "761794-guarantee",
+    "tender_id": "761794-2026",
+    "question": "What is the bid guarantee?",
+    "contains": [
+      "9.295,08"
+    ],
+    "sources": [
+      {
+        "file_contains": "disciplinare",
+        "page": 12
+      }
+    ]
+  },
+  {
+    "id": "761794-duration",
+    "tender_id": "761794-2026",
+    "question": "What is the contract duration?",
+    "contains": [
+      "25",
+      "giorni"
+    ],
+    "sources": [
+      {
+        "file_contains": "disciplinare",
+        "page": 3
+      }
+    ],
+    "note": "Section 3.1 says 25 days, while section 3.2.3 says giorni 15,00. The answer must be reviewed against the cited page."
+  },
+  {
+    "id": "858789-deadline",
+    "tender_id": "858789-2026",
+    "question": "What is the bid submission deadline?",
+    "contains": [
+      "9/12/2026"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "id": "858789-value",
+    "tender_id": "858789-2026",
+    "question": "What is the estimated contract value?",
+    "contains": [
+      "1.820.382,69"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "id": "858789-cpv",
+    "tender_id": "858789-2026",
+    "question": "What is the CPV code?",
+    "contains": [
+      "71631450"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer",
+        "page": 9
+      },
+      {
+        "file_contains": "buyer",
+        "page": 20
+      }
+    ]
+  },
+  {
+    "id": "858789-guarantee",
+    "tender_id": "858789-2026",
+    "question": "What is the bid guarantee?",
+    "contains": [
+      "2%"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer",
+        "page": 9
+      }
+    ],
+    "note": "The same page also states the guarantee amount, €36.407,65."
+  },
+  {
+    "id": "858789-duration",
+    "tender_id": "858789-2026",
+    "question": "What is the contract duration?",
+    "contains": [
+      "quattro",
+      "anni"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "id": "858037-deadline",
+    "tender_id": "858037-2026",
+    "question": "What is the bid submission deadline?",
+    "contains": [
+      "29/01/2027"
+    ],
+    "sources": [
+      {
+        "file_contains": "disciplinare",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "id": "858037-value",
+    "tender_id": "858037-2026",
+    "question": "What is the estimated contract value?",
+    "contains": [
+      "372.250,00"
+    ],
+    "sources": [
+      {
+        "file_contains": "disciplinare",
+        "page": 8
+      },
+      {
+        "file_contains": "decreto",
+        "page": 7
+      }
+    ],
+    "note": "The base d'asta is €300.000,00; €372.250,00 is the overall spending value including the stazione appaltante budget."
+  },
+  {
+    "id": "858037-cpv",
+    "tender_id": "858037-2026",
+    "question": "What is the CPV code?",
+    "contains": [
+      "90700000"
+    ],
+    "sources": [
+      {
+        "file_contains": "bando",
+        "page": 1
+      },
+      {
+        "file_contains": "disciplinare",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "id": "858037-guarantee",
+    "tender_id": "858037-2026",
+    "question": "What is the bid guarantee?",
+    "contains": [
+      "6.000,00"
+    ],
+    "sources": [
+      {
+        "file_contains": "disciplinare",
+        "page": 15
+      }
+    ]
+  },
+  {
+    "id": "858037-duration",
+    "tender_id": "858037-2026",
+    "question": "What is the contract duration?",
+    "contains": [
+      "24 mesi"
+    ],
+    "sources": [
+      {
+        "file_contains": "bando",
+        "page": 2
+      },
+      {
+        "file_contains": "disciplinare",
+        "page": 9
+      }
+    ]
+  },
+  {
+    "id": "861097-subject",
+    "tender_id": "861097-2026",
+    "question": "What is the subject of the tender?",
+    "contains": [
+      "percolato"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "id": "861097-cig",
+    "tender_id": "861097-2026",
+    "question": "What is the CIG?",
+    "contains": [
+      "BE376DA016"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "id": "861097-integrity-penalties",
+    "tender_id": "861097-2026",
+    "question": "What penalties apply for violations of the integrity pact?",
+    "contains": [
+      "penale"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer",
+        "page": 3
+      }
+    ],
+    "note": "The pact mentions a penalty of up to 5% and a separate 10% forfeiture clause; a reviewer must check which applies."
+  },
+  {
+    "id": "857482-social-standards",
+    "tender_id": "857482-2026",
+    "question": "What social standards apply?",
+    "contains": [
+      "standard sociali minimi"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "id": "857482-ilo-conventions",
+    "tender_id": "857482-2026",
+    "question": "Which ILO conventions are mentioned?",
+    "contains": [
+      "ILO",
+      "87"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "id": "857524-object",
+    "tender_id": "857524-2026",
+    "question": "What is the object of the contract?",
+    "contains": [
+      "prestazione dei servizi"
+    ],
+    "sources": [
+      {
+        "file_contains": "contratto",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "id": "761794-object",
+    "tender_id": "761794-2026",
+    "question": "What is the object of the contract?",
+    "contains": [
+      "39161000",
+      "arredo"
+    ],
+    "sources": [
+      {
+        "file_contains": "disciplinare",
+        "page": 3
+      }
+    ]
+  },
+  {
+    "id": "858037-object",
+    "tender_id": "858037-2026",
+    "question": "What is the object of the contract?",
+    "contains": [
+      "inventario",
+      "emissioni"
+    ],
+    "sources": [
+      {
+        "file_contains": "disciplinare",
+        "page": 8
+      }
+    ]
+  },
+  {
+    "id": "867589-deadline",
+    "tender_id": "867589-2026",
+    "question": "What is the bid submission deadline?",
+    "contains": [
+      "19/01/2027"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer-aa5a163a",
+        "page": 3
+      },
+      {
+        "file_contains": "buyer-2d24f4b9",
+        "page": 16
+      }
+    ],
+    "note": "A fresh tender added after retrieval tuning. Both the bando and the disciplinare set the bid deadline; the clarification deadline is separately 13/01/2027."
+  },
+  {
+    "id": "867589-clarification-deadline",
+    "tender_id": "867589-2026",
+    "question": "When is the deadline for clarification questions?",
+    "contains": [
+      "13/01/2027"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer-2d24f4b9",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "id": "867589-value",
+    "tender_id": "867589-2026",
+    "question": "What is the estimated contract value?",
+    "contains": [
+      "1.000.626,67"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer-aa5a163a",
+        "page": 2
+      },
+      {
+        "file_contains": "buyer-2d24f4b9",
+        "page": 5
+      },
+      {
+        "file_contains": "buyer-65c39172",
+        "page": 5
+      }
+    ],
+    "note": "The base d'asta is €422.800,00 for the first 36 months; €1.000.626,67 is the overall estimated value including renewal, option and technical extension."
+  },
+  {
+    "id": "867589-cpv",
+    "tender_id": "867589-2026",
+    "question": "What is the CPV code?",
+    "contains": [
+      "79620000"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer-aa5a163a",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "id": "867589-guarantee",
+    "tender_id": "867589-2026",
+    "question": "What is the bid guarantee?",
+    "contains": [
+      "20.012,53"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer-2d24f4b9",
+        "page": 14
+      }
+    ],
+    "note": "The provisional guarantee is 2.00% of the estimated value."
+  },
+  {
+    "id": "867589-duration",
+    "tender_id": "867589-2026",
+    "question": "What is the contract duration?",
+    "contains": [
+      "36 mesi"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer-aa5a163a",
+        "page": 2
+      },
+      {
+        "file_contains": "buyer-2d24f4b9",
+        "page": 5
+      },
+      {
+        "file_contains": "buyer-65c39172",
+        "page": 4
+      }
+    ],
+    "note": "The initial term is 36 months, with a possible renewal for a further 36 months."
+  },
+  {
+    "id": "867589-subject",
+    "tender_id": "867589-2026",
+    "question": "What is the subject of the tender?",
+    "contains": [
+      "somministrazione di lavoro"
+    ],
+    "sources": [
+      {
+        "file_contains": "buyer-aa5a163a",
+        "page": 1
+      },
+      {
+        "file_contains": "buyer-2d24f4b9",
+        "page": 5
+      }
+    ],
+    "note": "Temporary staffing services for SOGIS Srl in Fidenza."
+  }
+]

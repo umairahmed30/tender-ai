@@ -9,18 +9,17 @@ keyword-based shortlist of tenders that match the profile's services.
 import argparse
 import json
 import os
-import re
-from datetime import date
-from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 from html import escape, unescape
 from pathlib import Path
 from urllib.parse import quote
 
-from tender_ai.config import DATA_DIR, DOCS_DIR
-from tender_ai.database import database
-from tender_ai.reports.evidence import TOPICS, passages
-from tender_ai.reports.search_pages import index_pages, score_rows
+from tender_ai.core.config import DATA_DIR, DOCS_DIR
+from tender_ai.database.connection import database
+from tender_ai.matching.engine import evaluate_database, summarize
+from tender_ai.matching.turnover import best_three, parse_requirement
+from tender_ai.rag.evidence import TOPICS, passages
+from tender_ai.rag.search_pages import index_pages, score_rows
 
 
 @lru_cache(maxsize=8)
@@ -42,38 +41,28 @@ def turnover_check(pages, profile, publication_date, output):
     years" rule and a euro amount are interpreted. Anything else is flagged
     for manual review instead of guessing.
     """
-    rule = re.compile(
-        r"fatturato globale maturato nei migliori tre anni degli ultimi cinque "
-        r"precedenti a quello in cui è stata pubblicata la gara almeno pari (?:a )?€\s*"
-        r"(\d{1,3}(?:\.\d{3})*,\d{2}) IVA esclusa",
-        re.I,
-    )
-    # Require exactly one distinct amount across all PDFs; conflicting
-    # clauses (common in Italian tender packs) go to manual review.
-    clauses = [
-        (match, path, page) for path, page, text in pages for match in rule.finditer(" ".join(text.split()))
-    ]
-    if not clauses or len({m[1] for m, _, _ in clauses}) != 1:
+    requirement = parse_requirement(pages)
+    if requirement["status"] == "unknown":
         return "<p>Manual review needed: no unambiguous euro minimum with a supported calculation period.</p>"
-    match, path, page = clauses[0]
-    minimum = Decimal(match[1].replace(".", "").replace(",", "."))
-    source = citation(path, page, output)
+    if requirement["status"] == "conflict":
+        amounts = ", ".join(sorted({f"€{clause['minimum']:,.2f}" for clause in requirement["clauses"]}))
+        return f"<p>Manual review needed: conflicting turnover minimums ({escape(amounts)}).</p>"
+
+    clause = requirement["clause"]
+    minimum = requirement["minimum"]
+    source = citation(clause["source"], clause["page"], output)
     detail = f"<p>Minimum €{minimum:,.2f} excluding VAT, across the best three of the five preceding years. {source}</p>"
     # The rule uses the five years before publication; all five must exist.
     try:
         year = int(publication_date[:4])
         history = profile["annual_turnover_eur_ex_vat"]
-        figures = [(Decimal(str(history[str(y)])), y) for y in range(year - 5, year)]
-        if any(not amount.is_finite() or amount < 0 for amount, _ in figures):
-            raise ValueError
-    except (TypeError, KeyError, ValueError, InvalidOperation):
+        best = best_three(history, year)
+    except (KeyError, TypeError, ValueError):
         return (
             detail
             + "<p>Insufficient data. Supply turnover excluding VAT for all five preceding years and a publication year.</p>"
         )
 
-    # Sum the best three years and compare with the clause minimum.
-    best = sorted(figures, reverse=True)[:3]
     total = sum(amount for amount, _ in best)
     result = "Meets" if total >= minimum else "Falls below"
     breakdown = " + ".join(f"€{amount:,.2f} ({y})" for amount, y in best)
@@ -153,74 +142,33 @@ def briefing(db, row, output, profile=None):
 
 
 def company_shortlist(db, profile, tender_id):
-    """Rank tenders by service-keyword matches and deadline status.
-
-    This is the placeholder for the real matching step: it only looks at
-    notice titles, not CPV codes, revenue, certifications or region.
-    """
-    # Validate the profile shape early for clear error messages.
-    services = profile.get("services")
-    if not isinstance(profile.get("name"), str) or not isinstance(services, dict) or not services:
-        raise ValueError("A profile needs a name and a services object.")
-    for aliases in services.values():
-        if (
-            not isinstance(aliases, list)
-            or not aliases
-            or not all(isinstance(a, str) and a.strip() for a in aliases)
-        ):
-            raise ValueError("Give each service at least one search phrase.")
-
-    query = "SELECT tender_id, title, buyer, raw_path FROM tenders"
-    params = ()
-    if tender_id:
-        query += " WHERE tender_id=?"
-        params = (tender_id,)
-    matches = []
-    scanned = 0
-    today = date.today().isoformat()
-    for tid, title, buyer, raw in db.execute(query, params):
-        scanned += 1
-        notice = raw_notices(raw).get(tid, {}) if raw and Path(raw).is_file() else {}
-        titles = notice.get("notice-title", {})
-        text = " ".join(unescape(" ".join([title or "", titles.get("eng", "")])).casefold().split())
-
-        # A service matches when any of its aliases appears as a whole phrase.
-        evidence = []
-        for service, aliases in services.items():
-            for phrase in aliases:
-                if re.search(r"(?<!\w)" + re.escape(phrase.strip().casefold()) + r"(?!\w)", text):
-                    evidence.append(f"{escape(service)} — “{escape(phrase)}”")
-                    break
-        if not evidence:
-            continue
-
-        # Sort key: upcoming/current deadlines (0), unknown (1), passed (2).
-        dates = notice.get("deadline-receipt-tender-date-lot") or []
-        if isinstance(dates, str):
-            dates = [dates]
-        days = sorted({d[:10] for d in dates if isinstance(d, str) and re.match(r"^\d{4}-\d{2}-\d{2}", d)})
-        status = "Deadline unknown"
-        bucket = 1
-        if days:
-            bucket = 0 if days[-1] >= today else 2
-            status = "Recorded deadline" if len(days) == 1 else "Recorded lot deadlines"
-            status += ": " + ", ".join(days)
-            if bucket == 2:
-                status += " (passed)"
-        matches.append(
-            (
-                bucket,
-                -len(evidence),
-                tid,
-                f'<li><a href="https://ted.europa.eu/en/notice/-/detail/{quote(tid)}">'
-                f"{escape(buyer or tid)}</a> · {escape(status)}<br>{escape(unescape(title or tid))}"
-                f"<br>Matched services: {'; '.join(evidence)}</li>",
-            )
-        )
+    """Rank tenders with the matching engine and render a short HTML list."""
+    results = evaluate_database(db, profile, tender_id=tender_id)
+    summary = summarize(results)
+    matches = [item for item in results if item["decision"] in ("shortlist", "review")]
     heading = f"<section><h2>Shortlist for {escape(profile['name'])}</h2>"
-    summary = f"<p>{len(matches)} title matches across {scanned} notices. "
-    summary += "Upcoming or same-day deadlines appear first, followed by unknown and past dates. Within each group, more matched services rank higher.</p>"
-    return heading + summary + "<ol>" + "".join(m[3] for m in sorted(matches)) + "</ol></section>"
+    counts = ", ".join(
+        f"{summary[name]} {name}" for name in sorted(summary, key=lambda key: (key != "shortlist", key))
+    )
+    summary_text = (
+        f"<p>{len(matches)} shortlisted or review matches across {len(results)} notices"
+        f" ({escape(counts)}). Each match lists its signals and citations.</p>"
+    )
+    items = []
+    for item in matches:
+        reasons = " ".join(
+            f"{signal['name']} ({signal['status']}): {signal['detail']}"
+            for signal in item["signals"]
+            if signal["status"] != "not_applicable"
+        )
+        items.append(
+            f'<li><a href="https://ted.europa.eu/en/notice/-/detail/{quote(item["tender_id"])}">'
+            f"{escape(item['buyer'] or item['tender_id'])}</a> · {escape(item['decision'])} "
+            f"· {item['score']}/100 · deadline {escape(item['deadline'] or 'unknown')}"
+            f"<br>{escape(item['title'] or item['tender_id'])}"
+            f"<br><small>{escape(reasons)}</small></li>"
+        )
+    return heading + summary_text + "<ol>" + "".join(items) + "</ol></section>"
 
 
 def main():

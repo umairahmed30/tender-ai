@@ -6,7 +6,7 @@ import re
 
 import requests
 
-from tender_ai.config import HEADERS
+from tender_ai.core.config import HEADERS
 
 
 def safe_folder(tender_id: str) -> str:

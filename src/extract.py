@@ -1,6 +1,6 @@
-"""Command launcher. See src/tender_ai/extraction/extract.py for the implementation."""
+"""Compatibility launcher for tender.py extract."""
 
-from tender_ai.extraction.extract import main
+from tender_ai.cli import run
 
 if __name__ == "__main__":
-    main()
+    run("extract")

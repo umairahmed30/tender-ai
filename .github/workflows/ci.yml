@@ -1,0 +1,22 @@
+name: Python checks
+on:
+  pull_request:
+    branches: [develop, master, production, main]
+  push:
+    branches: [develop, master, production, main, 'feature/**']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt ruff==0.14.10
+      - run: ruff check src tests test_ted.py
+      - run: ruff format --check src tests test_ted.py
+      - run: python -m unittest discover -s tests -v

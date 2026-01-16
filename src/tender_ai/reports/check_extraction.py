@@ -3,10 +3,10 @@
 import argparse
 import json
 
-from tender_ai.config import EXTRACTIONS_DIR
-from tender_ai.database import database
+from tender_ai.core.config import EXTRACTIONS_DIR
+from tender_ai.database.connection import database
+from tender_ai.document_processing.document_text import ERRORS, Page, run
 from tender_ai.extraction.deadlines import deadline_hint, deadline_summary
-from tender_ai.extraction.document_text import ERRORS, Page, run
 from tender_ai.extraction.extract import FIELDS, ai_suggestions, candidates, extract, tender_files
 
 

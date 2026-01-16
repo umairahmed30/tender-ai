@@ -8,7 +8,7 @@ changing ingest_ted.py.
 import json
 
 import requests
-from src.tender_ai.config import TED_SEARCH_URL
+from src.tender_ai.core.config import TED_SEARCH_URL
 
 # Minimal query: the five Italian notices, only a few fields.
 body = {

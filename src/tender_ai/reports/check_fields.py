@@ -6,8 +6,8 @@ from collections import Counter
 from dataclasses import asdict
 from urllib.parse import quote
 
-from tender_ai.config import EXTRACTIONS_DIR
-from tender_ai.extraction.document_text import Page, extract_pages
+from tender_ai.core.config import EXTRACTIONS_DIR
+from tender_ai.document_processing.document_text import Page, extract_pages
 from tender_ai.extraction.extract import extract, tender_files
 from tender_ai.extraction.verification import LABELS as ALL_FIELDS
 from tender_ai.extraction.verification import STATUS
