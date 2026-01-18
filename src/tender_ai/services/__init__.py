@@ -1,1 +1,0 @@
-"""Coordinate recurring collection jobs."""

@@ -1,0 +1,457 @@
+[
+  {
+    "tender_id": "876712-2026",
+    "title": "Italia – Dispositivi e prodotti medici vari – Gara a procedura aperta sopra le soglie europee per l’affidamento di contratti pubblici per la fornitura di dispositivi medici da prelievo, somministrazione e raccolta - lotti non aggiudicati -, in ac",
+    "buyer": "AZIENDA USL DELLA ROMAGNA",
+    "requirements": {
+      "turnover": [
+        "none",
+        11
+      ],
+      "similar_work": [
+        "none",
+        11
+      ],
+      "penalty_rate": [
+        "0.5–1‰",
+        12
+      ],
+      "penalty_cap": [
+        "10%",
+        12
+      ]
+    },
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "4935578.57",
+        9
+      ],
+      "cpv": [
+        "33190000-8",
+        1
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/876712-2026/buyer-d92485638e6afb5d.pdf",
+      "similar_work": "data/docs/876712-2026/buyer-d92485638e6afb5d.pdf",
+      "penalty_rate": "data/docs/876712-2026/buyer-004fa5b58ca92070.pdf",
+      "penalty_cap": "data/docs/876712-2026/buyer-004fa5b58ca92070.pdf",
+      "contract_value": "data/docs/876712-2026/buyer-d92485638e6afb5d.pdf",
+      "cpv": "data/docs/876712-2026/buyer-004fa5b58ca92070.pdf"
+    },
+    "quotes": {
+      "turnover": "Non sono previsti requisiti speciali di capacità economica e finanziaria per la partecipazione al presente appalto",
+      "similar_work": "Non sono previsti requisiti speciali di capacità tecnica e professionale per la partecipazione al presente appalto",
+      "penalty_rate": "in caso di ritardata consegna potrà essere applicata una penale giornaliera compresa tra lo 0,5 per mille e l’1 per mille dell’ammontare netto contrattuale",
+      "penalty_cap": "L’importo complessivo delle penali non può superare il 10% dell’ammontare contrattuale aggiudicato",
+      "contract_value": "Il valore globale stimato dell’appalto è pari a euro 4.935.578,57",
+      "cpv": "CPV 33190000- 8"
+    },
+    "quotes_en": {
+      "turnover": "No special economic or financial capacity is required to take part in this tender",
+      "similar_work": "No special technical or professional capacity is required to take part in this tender",
+      "penalty_rate": "for late delivery a daily penalty between 0.5‰ and 1‰ of the net contract amount may be applied",
+      "penalty_cap": "The total of the penalties cannot exceed 10% of the awarded contract amount",
+      "contract_value": "The estimated total value of the contract is € 4,935,578.57",
+      "cpv": "CPV 33190000-8"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "883113-2026",
+    "title": "Italia – Pompe per infusione – FORNITURA DI SISTEMI INFUSIONALI 3",
+    "buyer": "INTERCENT-ER AGENZIA REGIONALE DI SVILUPPO DEI MERCATI TELEMATICI",
+    "requirements": {
+      "turnover": null,
+      "similar_work": null,
+      "penalty_rate": null,
+      "penalty_cap": null
+    },
+    "expected": {
+      "deadline": [
+        "2027-02-09 16:00",
+        24
+      ],
+      "contract_value": [
+        "56903196.00",
+        13
+      ],
+      "cpv": [
+        "33194110-0",
+        10
+      ]
+    },
+    "files": {
+      "deadline": "data/docs/883113-2026/buyer-0b1cd02f5676f570.pdf",
+      "contract_value": "data/docs/883113-2026/buyer-0b1cd02f5676f570.pdf",
+      "cpv": "data/docs/883113-2026/buyer-0b1cd02f5676f570.pdf"
+    },
+    "quotes": {
+      "deadline": "entro e non oltre le ore 16:00 del giorno 09/02/2027",
+      "contract_value": "Il valore globale stimato dell’appalto è pari ad € 56.903.196,00",
+      "cpv": "33194110-0"
+    },
+    "quotes_en": {
+      "deadline": "no later than 16:00 on 09/02/2027",
+      "contract_value": "The estimated total value of the contract is € 56,903,196.00",
+      "cpv": "CPV code 33194110-0"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "883323-2026",
+    "title": "Italia – Bitume – ID.4748 - GARA EUROPEA A PROCEDURA APERTA PER L’ATTIVAZIONE DI UNA CONVENZIONE AI SENSI DELL’ART. 26 L.488/99 PER LA FORNITURA DI CONGLOMERATO BITUMINOSO A FREDDO RIVOLTA AGLI ENTI PUBBLICI CON SEDE NEL TERRITORIO DELLA REGIONE LIGURIA. - TRIENNIO 2027/2029 -",
+    "buyer": "Città metropolitana di Genova",
+    "requirements": {
+      "turnover": [
+        "none",
+        11
+      ],
+      "similar_work": [
+        "150000",
+        11
+      ],
+      "penalty_rate": [
+        "3% or 5%",
+        14
+      ],
+      "penalty_cap": [
+        "10%",
+        14
+      ]
+    },
+    "expected": {
+      "deadline": [
+        "2027-01-21 11:00",
+        16
+      ],
+      "contract_value": [
+        "486600.00",
+        7
+      ],
+      "cpv": [
+        "44113610 or 44113600-1",
+        2
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/883323-2026/buyer-24e138ae7271869d.pdf",
+      "similar_work": "data/docs/883323-2026/buyer-24e138ae7271869d.pdf",
+      "penalty_rate": "data/docs/883323-2026/buyer-755a3398e36d79cd.pdf",
+      "penalty_cap": "data/docs/883323-2026/buyer-755a3398e36d79cd.pdf",
+      "deadline": "data/docs/883323-2026/buyer-24e138ae7271869d.pdf",
+      "contract_value": "data/docs/883323-2026/buyer-24e138ae7271869d.pdf",
+      "cpv": "data/docs/883323-2026/buyer-efb06c99c4067078.pdf"
+    },
+    "quotes": {
+      "turnover": "Non sono richiesti requisiti di partecipazione di tipo economico finanziari",
+      "similar_work": "almeno una fornitura di materiale analogo alla presente convenzione di importo minimo complessivo pari a € 150.000,00",
+      "penalty_rate": "in caso di ritardo o difformità nella consegna (parziale o totale) della fornitura rispetto a termine massimo di consegna dell’ordine una penale per ogni giorno lavorativo di ritardo pari al 3%",
+      "penalty_cap": "in misura non superiore all’10% del valore totale dell’OdF",
+      "deadline": "entro e non oltre le ore 11 del giorno 21/01/2027",
+      "contract_value": "Valore globale stimato € 486.600,00",
+      "cpv": "Classificazione principale (cpv): 44113610"
+    },
+    "quotes_en": {
+      "turnover": "No economic or financial participation requirements",
+      "similar_work": "at least one supply of material similar to this agreement for a minimum total of € 150,000.00",
+      "penalty_rate": "for late or incorrect (partial or total) delivery against the maximum delivery time of the order, a penalty of 3% for each working day of delay",
+      "penalty_cap": "not above 10% of the total value of the order",
+      "deadline": "no later than 11 on 21/01/2027",
+      "contract_value": "Estimated total value € 486,600.00",
+      "cpv": "Main classification (cpv): 44113610"
+    },
+    "unclear": {
+      "penalty_cap": "The limit is per order, not for the whole contract"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "883539-2026",
+    "title": "Italia – Reattivi per laboratorio – Fornitura in service di sistemi analitici completi per elettroforesi delle proteine nel siero ed in altri liquidi biologici e materiale di consumo",
+    "buyer": "ASL BR",
+    "requirements": {
+      "turnover": [
+        "stated",
+        14
+      ],
+      "similar_work": [
+        "x1",
+        14
+      ],
+      "penalty_rate": [
+        "0.5–1.5‰",
+        21
+      ],
+      "penalty_cap": [
+        "10%",
+        21
+      ]
+    },
+    "expected": {
+      "deadline": [
+        "2027-01-21 12:00",
+        4
+      ],
+      "contract_value": [
+        "9180000.00",
+        9
+      ],
+      "cpv": [
+        "33696500-0",
+        10
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/883539-2026/buyer-4995b1b1ce25ffe8.pdf",
+      "similar_work": "data/docs/883539-2026/buyer-4995b1b1ce25ffe8.pdf",
+      "penalty_rate": "data/docs/883539-2026/buyer-9ccbb239dd53b5ed.pdf",
+      "penalty_cap": "data/docs/883539-2026/buyer-9ccbb239dd53b5ed.pdf",
+      "deadline": "data/docs/883539-2026/buyer-84833da6a7b957ac.pdf",
+      "contract_value": "data/docs/883539-2026/buyer-4995b1b1ce25ffe8.pdf",
+      "cpv": "data/docs/883539-2026/buyer-4995b1b1ce25ffe8.pdf"
+    },
+    "quotes": {
+      "turnover": "Fatturato globale, maturato nei migliori tre anni degli ultimi cinque anni precedenti a quello di indizione della procedura, non inferiore alla somma degli importi annui a base di d’asta dei lotti per i quali si intende presentare offerta",
+      "similar_work": "Fatturato specifico per forniture analoghe effettuate negli ultimi dieci anni pari al valore a base d’asta del lotto",
+      "penalty_rate": "nella misura compresa tra lo 0,5/1000 e l’1,5/1000 netto contrattuale",
+      "penalty_cap": "non potranno superare, complessivamente, il 10% dell’ammontare netto contrattuale",
+      "deadline": "dalle ore 12:00 del 17/12/2026 alle ore 12:00 del giorno 21/01/2027",
+      "contract_value": "Il valore globale stimato dell’appalto è pari ad € 9.180.000,00",
+      "cpv": "CPV 33696500-0"
+    },
+    "quotes_en": {
+      "turnover": "Total turnover, earned in the best three of the five years before the tender was launched, not less than the sum of the yearly starting amounts of the lots bid for",
+      "similar_work": "Specific turnover from similar supplies in the last ten years equal to the starting amount of the lot",
+      "penalty_rate": "between 0.5/1000 and 1.5/1000 of the net contract amount",
+      "penalty_cap": "cannot exceed 10% of the net contract amount in total",
+      "deadline": "from 12:00 on 17/12/2026 to 12:00 on 21/01/2027",
+      "contract_value": "The estimated total value of the contract is € 9,180,000.00",
+      "cpv": "CPV 33696500-0"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "883723-2026",
+    "title": "Italia – Servizi di raccolta di rifiuti solidi urbani – PROCEDURA APERTA TELEMATICA PER L’AFFIDAMENTO ANNUALE DEI SERVIZI INTEGRATI DI IGIENE URBANA E RACCOLTA DIFFERENZIATA RIFIUTI PER IL COMUNE DI SAN GIORGIO A CREMANO CON IL CRITERIO DELL’OFFERTA ECONOMICAMENTE PIÙ VANTAGGIOSA SULLA BASE DEL MIGLIOR RAPPORTO QUALITÀ/PREZZO",
+    "buyer": "COMUNE DI SAN GIORGIO A CREMANO (NA)",
+    "requirements": {
+      "turnover": [
+        "6500000",
+        1
+      ],
+      "similar_work": [
+        "stated",
+        1
+      ],
+      "penalty_rate": null,
+      "penalty_cap": null
+    },
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "6558009.15",
+        1
+      ],
+      "cpv": [
+        "90511100-3",
+        1
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/883723-2026/buyer-ea468b0226bd82a8.xml",
+      "similar_work": "data/docs/883723-2026/buyer-ea468b0226bd82a8.xml",
+      "contract_value": "data/docs/883723-2026/buyer-117e5346173e0b02.doc",
+      "cpv": "data/docs/883723-2026/buyer-ea468b0226bd82a8.xml"
+    },
+    "quotes": {
+      "turnover": "almeno pari € 6.500.000,00 (seimilionicinquecentomila/00) IVA esclusa",
+      "similar_work": "un unico servizio analogo (cd CONTRATTO DI PUNTA) svolto presso Comuni o Unione di Comuni aventi una popolazione totale non inferiore a 40.000 abitanti",
+      "contract_value": "L’importo a base di gara, pari a 6.558.009,15",
+      "cpv": "90511100-3"
+    },
+    "quotes_en": {
+      "turnover": "at least € 6,500,000.00 (six million five hundred thousand) excluding VAT",
+      "similar_work": "a single similar service (\"peak contract\") for municipalities or unions of municipalities with at least 40,000 residents in total",
+      "contract_value": "The starting amount, € 6,558,009.15",
+      "cpv": "CPV code 90511100-3"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "884238-2026",
+    "title": "Italia – Dispositivi e prodotti medici vari – FORNITURA DI DISPOSITIVI MEDICI PER OFTALMOLOGIA",
+    "buyer": "ASL Roma 2",
+    "requirements": {
+      "turnover": [
+        "none",
+        12
+      ],
+      "similar_work": [
+        "none",
+        13
+      ],
+      "penalty_rate": [
+        "1‰",
+        9
+      ],
+      "penalty_cap": [
+        "10%",
+        9
+      ]
+    },
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "2274040.44",
+        9
+      ],
+      "cpv": null
+    },
+    "files": {
+      "turnover": "data/docs/884238-2026/buyer-8662c212a9c0f526.pdf",
+      "similar_work": "data/docs/884238-2026/buyer-8662c212a9c0f526.pdf",
+      "penalty_rate": "data/docs/884238-2026/buyer-447a13c424340055.pdf",
+      "penalty_cap": "data/docs/884238-2026/buyer-447a13c424340055.pdf",
+      "contract_value": "data/docs/884238-2026/buyer-8662c212a9c0f526.pdf"
+    },
+    "quotes": {
+      "turnover": "Non sono richiesti requsiti di capacità economica e finanziaria",
+      "similar_work": "Requisiti di capacità tecnico-professionale Non sono richiesti",
+      "penalty_rate": "Detta penale, pari al 1%o, verrà applicata anche per ogni giorno solare di ritardo",
+      "penalty_cap": "fino ad un massimo del 10% del valore complessivo triennale dell’appalto",
+      "contract_value": "Il valore globale stimato dell’appalto è pari ad € 2.274.040,44"
+    },
+    "quotes_en": {
+      "turnover": "No economic or financial capacity is required",
+      "similar_work": "Technical and professional capacity requirements: not required",
+      "penalty_rate": "This penalty, equal to 1‰, also applies for each calendar day of delay",
+      "penalty_cap": "up to a maximum of 10% of the total three-year value of the contract",
+      "contract_value": "The estimated total value of the contract is € 2,274,040.44"
+    },
+    "unclear": {
+      "penalty_rate": "The page prints \"1%o\", most likely 1‰ (per mille), misread by the text recognition"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "884502-2026",
+    "title": "Italia – Protesi ortopediche – PROCEDURA APERTA FINALIZZATA ALL’AFFIDAMENTO DELLA FORNITURA TRIENNALE DI PROTESI, MATERIALE PROTESICO E DISPOSITIVI MEDICI PER LA CHIRURGIA ORTOPEDICA PER LE ESIGENZE DELLA ASL ROMA 1",
+    "buyer": "ASL Roma 1",
+    "requirements": {
+      "turnover": [
+        "none",
+        16
+      ],
+      "similar_work": [
+        "none",
+        17
+      ],
+      "penalty_rate": [
+        "1.5‰",
+        20
+      ],
+      "penalty_cap": [
+        "10%",
+        21
+      ]
+    },
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "12969045.00",
+        11
+      ],
+      "cpv": [
+        "33183200-8",
+        4
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/884502-2026/buyer-76d890a8bf577f34.pdf",
+      "similar_work": "data/docs/884502-2026/buyer-76d890a8bf577f34.pdf",
+      "penalty_rate": "data/docs/884502-2026/buyer-ddaa018d1ee8f2a5.docx",
+      "penalty_cap": "data/docs/884502-2026/buyer-ddaa018d1ee8f2a5.docx",
+      "contract_value": "data/docs/884502-2026/buyer-76d890a8bf577f34.pdf",
+      "cpv": "data/docs/884502-2026/buyer-76d890a8bf577f34.pdf"
+    },
+    "quotes": {
+      "turnover": "7.1 REQUISITI DI CAPACITÀ ECONOMICO FINANZIARIA Non richiesti",
+      "similar_work": "7.2 REQUISITI DI CAPACITÀ TECNICA PROFESSIONALE Non richiesti",
+      "penalty_rate": "Giorni di ritardo nell'espletamento della 1,5 per mille dell’ammontare netto fornitura contrattuale",
+      "penalty_cap": "le penali nella misura massima del 10% del valore del contratto",
+      "contract_value": "€ 12.969.045,00",
+      "cpv": "CPV: 33183200-8"
+    },
+    "quotes_en": {
+      "turnover": "7.1 ECONOMIC AND FINANCIAL CAPACITY REQUIREMENTS Not required",
+      "similar_work": "7.2 TECHNICAL AND PROFESSIONAL CAPACITY REQUIREMENTS Not required",
+      "penalty_rate": "Days of delay in making the supply: 1.5‰ of the net contract amount",
+      "penalty_cap": "penalties up to a maximum of 10% of the contract value",
+      "contract_value": "€ 12,969,045.00 (total payable including options)",
+      "cpv": "CPV: 33183200-8"
+    },
+    "unclear": {
+      "penalty_rate": "The table columns are mixed in the text"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "887891-2026",
+    "title": "Italia – Servizi di ingegneria – SERVIZI DI INGEGNERIA PFTE, PE, DL E CSP/CSE, NONCHÉ SERVIZI INTEGRATI DI RILIEVO ED INDAGINE CONNESSI ALLA PROGETTAZIONE DELLE OPERE NECESSARIE ALLA FORNITURA DI ACQUA POTABILE DAI POZZI IN ALBENGA ALL'ACQUEDOTTO SCA DI ALASSIO - TRACCIATO LUNGO LA VIA JULIA AUGUSTA (PNIISSI0000321-00) CUP: C48B26000120005",
+    "buyer": "Consorzio Depurazione del Savonese S.P.A.",
+    "requirements": {
+      "turnover": [
+        "1100000 or x1",
+        17
+      ],
+      "similar_work": [
+        "6660000 or stated",
+        17
+      ],
+      "penalty_rate": null,
+      "penalty_cap": null
+    },
+    "expected": {
+      "deadline": [
+        "2027-01-25 12:00",
+        26
+      ],
+      "contract_value": [
+        "1127017.61",
+        11
+      ],
+      "cpv": [
+        "71300000-1",
+        8
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/887891-2026/buyer-974332a82a7e5256.pdf",
+      "similar_work": "data/docs/887891-2026/buyer-974332a82a7e5256.pdf",
+      "deadline": "data/docs/887891-2026/buyer-974332a82a7e5256.pdf",
+      "contract_value": "data/docs/887891-2026/buyer-974332a82a7e5256.pdf",
+      "cpv": "data/docs/887891-2026/buyer-974332a82a7e5256.pdf"
+    },
+    "quotes": {
+      "turnover": "non superiore al valore stimato dell’appalto (€ 1.100.000,00)",
+      "similar_work": "IDRAULICA D.05 - III € 6.660.000,00",
+      "deadline": "entro e non oltre le ore 12:00 del giorno 25 gennaio 2027",
+      "contract_value": "Valore globale stimato dell'appalto (T2+T3) 1.127.017,61",
+      "cpv": "[71300000-1]"
+    },
+    "quotes_en": {
+      "turnover": "not above the estimated contract value (€ 1,100,000.00)",
+      "similar_work": "HYDRAULICS D.05 - III € 6,660,000.00",
+      "deadline": "no later than 12:00 on 25 January 2027",
+      "contract_value": "Estimated total value of the contract (T2+T3) 1,127,017.61",
+      "cpv": "CPV code 71300000-1"
+    },
+    "unclear": {
+      "turnover": "The rule says \"not above\" where \"at least\" would be normal. An insurance policy is accepted instead",
+      "similar_work": "The figure is the value of the works designed, not of the service"
+    },
+    "status": "draft"
+  }
+]
