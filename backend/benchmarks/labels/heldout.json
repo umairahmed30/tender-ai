@@ -1,0 +1,856 @@
+[
+  {
+    "tender_id": "860410-2026",
+    "title": "Italia – Dispositivi e prodotti medici vari – FORNITURA CATETERI VENOSI CENTRALI",
+    "buyer": "ASL BAT",
+    "group": "Buyer PDF",
+    "file": "data/docs/860410-2026/buyer-253dce4c29fed868.pdf",
+    "pages": 44,
+    "requirements": {
+      "turnover": null,
+      "similar_work": null,
+      "penalty_rate": null,
+      "penalty_cap": null
+    },
+    "expected": {
+      "deadline": [
+        "2027-01-28 09:00",
+        23
+      ],
+      "contract_value": [
+        "1044000.00",
+        8
+      ],
+      "cpv": [
+        "33190000-8",
+        8
+      ],
+      "duration": [
+        "36 mesi",
+        9
+      ],
+      "guarantee": [
+        "2%",
+        20
+      ]
+    },
+    "files": {
+      "deadline": "data/docs/860410-2026/buyer-253dce4c29fed868.pdf",
+      "contract_value": "data/docs/860410-2026/buyer-253dce4c29fed868.pdf",
+      "cpv": "data/docs/860410-2026/buyer-253dce4c29fed868.pdf",
+      "duration": "data/docs/860410-2026/buyer-253dce4c29fed868.pdf",
+      "guarantee": "data/docs/860410-2026/buyer-253dce4c29fed868.pdf"
+    },
+    "quotes": {
+      "deadline": "entro e non oltre le ore 09,00 del giorno 28.01.2027",
+      "contract_value": "è stimato in € 1.044.000,00",
+      "cpv": "CPV: 33190000-8",
+      "duration": "(escluse le eventuali opzioni) è di 36 mesi",
+      "guarantee": "garanzia provvisoria pari a 2% del valore complessivo"
+    },
+    "quotes_en": {
+      "deadline": "no later than 09,00 on 28.01.2027",
+      "contract_value": "is estimated at € 1,044,000.00",
+      "cpv": "CPV: 33190000-8",
+      "duration": "(excluding any options) is 36 months",
+      "guarantee": "bid guarantee of 2% of the total value"
+    },
+    "clause_files": [
+      "data/docs/860410-2026/buyer-ec8527a8e71e3848.pdf"
+    ],
+    "notes": "Value includes the 20% extension; the base amount is 870000.00.",
+    "status": "draft"
+  },
+  {
+    "tender_id": "861444-2026",
+    "title": "Italia – Sistemi diagnostici – BANDO ISTITUTIVO DI SISTEMA DINAMICO DI ACQUISIZIONE PER LA FORNITURA DI DISPOSITIVI E SISTEMI DIAGNOSTICI IVD PER IL FABBISOGNO 2027-2030 DELLE AZIENDE SANITARIE DELLA REGIONE TOSCANA",
+    "buyer": "ESTAR - Ente di Supporto Tecnico Amministrativo Regionale",
+    "group": "Buyer PDF",
+    "file": "data/docs/861444-2026/buyer-ee831f871022bc86.pdf",
+    "pages": 24,
+    "requirements": {
+      "turnover": [
+        "none",
+        12
+      ],
+      "similar_work": [
+        "none",
+        14
+      ],
+      "penalty_rate": [
+        "1.5‰",
+        64
+      ],
+      "penalty_cap": [
+        "10%",
+        90
+      ]
+    },
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "50000000.00",
+        4
+      ],
+      "cpv": [
+        "33124110-9",
+        4
+      ],
+      "duration": [
+        "48 mesi",
+        11
+      ],
+      "guarantee": null
+    },
+    "files": {
+      "turnover": "data/docs/861444-2026/buyer-ee831f871022bc86.pdf",
+      "similar_work": "data/docs/861444-2026/buyer-ee831f871022bc86.pdf",
+      "penalty_rate": "data/docs/861444-2026/buyer-7aadad16a0af0773.pdf",
+      "penalty_cap": "data/docs/861444-2026/buyer-7aadad16a0af0773.pdf",
+      "contract_value": "data/docs/861444-2026/buyer-ee831f871022bc86.pdf",
+      "cpv": "data/docs/861444-2026/buyer-ee831f871022bc86.pdf",
+      "duration": "data/docs/861444-2026/buyer-ee831f871022bc86.pdf"
+    },
+    "quotes": {
+      "contract_value": "€ 50.000.000,00 IVA esclusa",
+      "cpv": "33124110-9 - Sistemi diagnostici",
+      "duration": "ha una durata di 48 (quarantotto) mesi",
+      "turnover": "Non sono richiesti requisiti di capacità economica e finanziaria",
+      "similar_work": "Per l’ammissione al SDA non sono previsti requisiti di capacità economica e finanziaria e tecnico professionali",
+      "penalty_rate": "potrà essere applicata una penale pari a 1,5 per mille giornaliero dell’ammontare netto della riga dell’Ordinazione",
+      "penalty_cap": "importo massimo della penale superiore al 10% dell’ammontare netto del contratto specifico"
+    },
+    "quotes_en": {
+      "turnover": "No economic or financial capacity is required",
+      "similar_work": "No economic, financial, technical or professional capacity is required for admission to the SDA",
+      "penalty_rate": "a daily penalty of 1.5‰ of the net amount of the order line may be applied",
+      "penalty_cap": "a maximum penalty above 10% of the net amount of the specific contract",
+      "contract_value": "€ 50,000,000.00 excluding VAT",
+      "cpv": "33124110-9 - Diagnostic systems",
+      "duration": "lasts 48 (forty-eight) months"
+    },
+    "unclear": {
+      "similar_work": "SDA is a dynamic purchasing system; later calls may add requirements"
+    },
+    "clause_files": [
+      "data/docs/861444-2026/buyer-7aadad16a0af0773.pdf"
+    ],
+    "notes": "Dynamic purchasing system. The deadline is a blank placeholder (p. 4). No bid guarantee is required to join (p. 11). A second CPV, 33141625-7, is printed on p. 4. The only tender here that the earlier audits did not cover.",
+    "status": "draft"
+  },
+  {
+    "tender_id": "861765-2026",
+    "title": "Italia – Servizi di lavanderia e di lavaggio a secco – GARA EUROPEA A PROCEDURA TELEMATICA APERTA PER AFFIDAMENTO DEL SERVIZIO DI NOLEGGIO, LAVAGGIO DI BIANCHERIA PIANA, DEL VESTIARIO DEL PERSONALE, LAVAGGIO DEL VESTIARIO DEGLI OSPITI E SERVIZIO GUARDAROBA PER I.P.A.B. CASA DI RIPOSO F. FENZI DI CONEGLIANO (TV) PER IL PERIODO DAL 15.04.2027 AL 14.04.2029",
+    "buyer": "PROVINCIA DI TREVISO",
+    "group": "Buyer PDF",
+    "file": "data/docs/861765-2026/buyer-cf45cbcdc07a3440.pdf",
+    "pages": 62,
+    "requirements": {
+      "turnover": [
+        "none",
+        18
+      ],
+      "similar_work": [
+        "1442457.32",
+        18
+      ],
+      "penalty_rate": null,
+      "penalty_cap": null
+    },
+    "expected": {
+      "deadline": [
+        "2027-01-21 11:00",
+        26
+      ],
+      "contract_value": [
+        "1442457.32",
+        13
+      ],
+      "cpv": [
+        "98310000-9",
+        10
+      ],
+      "duration": [
+        "2 anni",
+        12
+      ],
+      "guarantee": [
+        "2%",
+        22
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/861765-2026/buyer-cf45cbcdc07a3440.pdf",
+      "similar_work": "data/docs/861765-2026/buyer-cf45cbcdc07a3440.pdf",
+      "deadline": "data/docs/861765-2026/buyer-cf45cbcdc07a3440.pdf",
+      "contract_value": "data/docs/861765-2026/buyer-cf45cbcdc07a3440.pdf",
+      "cpv": "data/docs/861765-2026/buyer-cf45cbcdc07a3440.pdf",
+      "duration": "data/docs/861765-2026/buyer-cf45cbcdc07a3440.pdf",
+      "guarantee": "data/docs/861765-2026/buyer-cf45cbcdc07a3440.pdf"
+    },
+    "quotes": {
+      "deadline": "entro e non oltre le ore 11:00 del giorno 21.01.2027",
+      "contract_value": "ammonta ad € 1.442.457,32",
+      "cpv": "98310000 – 9",
+      "duration": "L’appalto ha durata di 2 (anni) anni",
+      "guarantee": "garanzia provvisoria pari al 2% del valore complessivo",
+      "turnover": "6.2 REQUISITI DI CAPACITÀ ECONOMICA E FINANZIARIA (NON PREVISTI)",
+      "similar_work": "servizi analoghi alla prestazione oggetto del contratto principale per un importo complessivo minimo pari ad € 1.442.457,32"
+    },
+    "quotes_en": {
+      "turnover": "6.2 ECONOMIC AND FINANCIAL CAPACITY REQUIREMENTS (NOT REQUIRED)",
+      "similar_work": "services similar to the main contract for a minimum total of € 1,442,457.32",
+      "deadline": "no later than 11:00 on 21.01.2027",
+      "contract_value": "amounts to € 1,442,457.32",
+      "cpv": "98310000-9",
+      "duration": "The contract lasts 2 years",
+      "guarantee": "bid guarantee of 2% of the total value"
+    },
+    "clause_files": [
+      "data/docs/861765-2026/buyer-b7234f61e67bfc6b.pdf"
+    ],
+    "notes": "Value includes the extension and options; the base period is 539922.64. The deadline is also on p. 29.",
+    "status": "draft"
+  },
+  {
+    "tender_id": "862049-2026",
+    "title": "Italia – Servizi di laboratorio – SERVIZIO DI CONVALIDA PERIODICA DI LOCALI, APPARECCHIATURE E OPERATORI AFFERENTI A LABORATORI CONTROLLATI DELL’ASST SETTE LAGHI",
+    "buyer": "ASST DEI SETTE LAGHI",
+    "group": "Buyer PDF",
+    "file": "data/docs/862049-2026/buyer-94c0fcc1eb8f8211-f73881810dbd.pdf",
+    "pages": 45,
+    "requirements": {
+      "turnover": [
+        "266000 or x1",
+        15
+      ],
+      "similar_work": [
+        "x1",
+        15
+      ],
+      "penalty_rate": [
+        "0.1%",
+        17
+      ],
+      "penalty_cap": [
+        "10%",
+        17
+      ]
+    },
+    "expected": {
+      "deadline": [
+        "2026-11-24 12:00",
+        20
+      ],
+      "contract_value": [
+        "1999000.00",
+        8
+      ],
+      "cpv": [
+        "71900000-7",
+        7
+      ],
+      "duration": [
+        "4 anni",
+        7
+      ],
+      "guarantee": [
+        "2%",
+        18
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/862049-2026/buyer-94c0fcc1eb8f8211-f73881810dbd.pdf",
+      "similar_work": "data/docs/862049-2026/buyer-94c0fcc1eb8f8211-f73881810dbd.pdf",
+      "penalty_rate": "data/docs/862049-2026/buyer-94c0fcc1eb8f8211-cfe70aebc3ac.pdf",
+      "penalty_cap": "data/docs/862049-2026/buyer-94c0fcc1eb8f8211-cfe70aebc3ac.pdf",
+      "deadline": "data/docs/862049-2026/buyer-94c0fcc1eb8f8211-f73881810dbd.pdf",
+      "contract_value": "data/docs/862049-2026/buyer-94c0fcc1eb8f8211-f73881810dbd.pdf",
+      "cpv": "data/docs/862049-2026/buyer-94c0fcc1eb8f8211-f73881810dbd.pdf",
+      "duration": "data/docs/862049-2026/buyer-94c0fcc1eb8f8211-f73881810dbd.pdf",
+      "guarantee": "data/docs/862049-2026/buyer-94c0fcc1eb8f8211-f73881810dbd.pdf"
+    },
+    "quotes": {
+      "deadline": "entro e non oltre le ore 12:00 del giorno 24.11.2026",
+      "contract_value": "Importo complessivo stimato 1.999.000,00 €",
+      "cpv": "CPV: 71900000-7",
+      "duration": "L’appalto avrà una validità di 4 anni",
+      "guarantee": "in misura pari al 2% del valore complessivo",
+      "turnover": "non inferiore all’importo annuale posto a base d’asta per il lotto unico",
+      "similar_work": "almeno n. 1 servizio analogo a quello oggetto del Capitolato Speciale di importo minimo pari all’importo annuale posto a base d’asta",
+      "penalty_rate": "una penalità nella misura dello 0,1% per il servizio eseguito in ritardo, per ogni giorno di ritardo",
+      "penalty_cap": "non possono comunque superare, complessivamente, il 10%"
+    },
+    "quotes_en": {
+      "turnover": "not less than the yearly starting amount for the single lot",
+      "similar_work": "at least 1 service similar to the one in the specifications, for at least the yearly starting amount",
+      "penalty_rate": "a penalty of 0.1% for a late service, for each day of delay",
+      "penalty_cap": "can never exceed 10% in total",
+      "deadline": "no later than 12:00 on 24.11.2026",
+      "contract_value": "Total estimated amount € 1,999,000.00",
+      "cpv": "CPV: 71900000-7",
+      "duration": "The contract is valid for 4 years",
+      "guarantee": "equal to 2% of the total value"
+    },
+    "unclear": {
+      "turnover": "One year's amount (€ 266,000), not the full contract value"
+    },
+    "later": {
+      "deadline": {
+        "label": [
+          "2026-12-15 12:00",
+          1
+        ],
+        "file": "data/docs/862049-2026/buyer-2d870aa613ed5496.pdf",
+        "quote": "è posticipato alle ore 12:00 del giorno 15 dicembre 2026",
+        "quote_en": "is postponed to 12:00 on 15 December 2026"
+      }
+    },
+    "clause_files": [
+      "data/docs/862049-2026/buyer-94c0fcc1eb8f8211-cfe70aebc3ac.pdf"
+    ],
+    "notes": "A separate notice (buyer-2d870aa613ed5496.pdf) postpones the deadline to 2026-12-15 12:00. The label is the date printed in this file. Value includes options; the base amount is 1064000.00 (p. 7). A later notice moved the deadline (posticipato) to 15 December 2026, 12:00. The label is for the instructions file; `later` holds the new date.",
+    "status": "draft"
+  },
+  {
+    "tender_id": "864114-2026",
+    "title": "Italia – Dispositivi e prodotti medici vari – sistemi elettroforesi",
+    "buyer": "A.S.L. NAPOLI 1 CENTRO",
+    "group": "Buyer PDF",
+    "file": "data/docs/864114-2026/buyer-1f6fb353abf536ce.pdf",
+    "pages": 109,
+    "requirements": {
+      "turnover": [
+        "x1",
+        33
+      ],
+      "similar_work": [
+        "x0.5",
+        34
+      ],
+      "penalty_rate": [
+        "0.5–1.5‰",
+        18
+      ],
+      "penalty_cap": [
+        "10%",
+        18
+      ]
+    },
+    "expected": {
+      "deadline": [
+        "2027-01-18 10:00",
+        51
+      ],
+      "contract_value": [
+        "360000.00",
+        1
+      ],
+      "cpv": null,
+      "duration": [
+        "12 mesi",
+        18
+      ],
+      "guarantee": [
+        "2%",
+        44
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/864114-2026/buyer-1f6fb353abf536ce.pdf",
+      "similar_work": "data/docs/864114-2026/buyer-1f6fb353abf536ce.pdf",
+      "penalty_rate": "data/docs/864114-2026/buyer-1f6fb353abf536ce.pdf",
+      "penalty_cap": "data/docs/864114-2026/buyer-1f6fb353abf536ce.pdf",
+      "deadline": "data/docs/864114-2026/buyer-1f6fb353abf536ce.pdf",
+      "contract_value": "data/docs/864114-2026/buyer-1f6fb353abf536ce.pdf",
+      "duration": "data/docs/864114-2026/buyer-1f6fb353abf536ce.pdf",
+      "guarantee": "data/docs/864114-2026/buyer-1f6fb353abf536ce.pdf"
+    },
+    "quotes": {
+      "deadline": "entro e non oltre le ore 10:00 del giorno 18/01/2027",
+      "contract_value": "importo complessivo pari ad €. 360.000,00",
+      "duration": "La durata della fornitura è pari a 12 mesi",
+      "guarantee": "garanzia provvisoria pari al 2% del valore complessivo",
+      "turnover": "almeno pari all’importo dei lotti a cui si partecipa",
+      "similar_work": "di importo minimo pari al 50% dell’importo posto a base d’asta per i lotti a cui si partecipa",
+      "penalty_rate": "compresa tra lo 0,5 per mille e l'1,5 per mille dell’ammontare netto contrattuale",
+      "penalty_cap": "non possono comunque superare, complessivamente, il 10 per cento di detto ammontare netto contrattuale"
+    },
+    "quotes_en": {
+      "turnover": "at least equal to the amount of the lots bid for",
+      "similar_work": "for at least 50% of the starting amount of the lots bid for",
+      "penalty_rate": "between 0.5‰ and 1.5‰ of the net contract amount",
+      "penalty_cap": "can never exceed 10 per cent of that net contract amount in total",
+      "deadline": "no later than 10:00 on 18/01/2027",
+      "contract_value": "total amount of € 360,000.00",
+      "duration": "The supply lasts 12 months",
+      "guarantee": "bid guarantee of 2% of the total value"
+    },
+    "clause_files": [
+      "data/docs/864114-2026/buyer-bbc69e5a414f4530.pdf"
+    ],
+    "notes": "CHECK: value is the \"importo complessivo\" in the page header; the base amount is 300000.00. No CPV for the contract itself is printed; the range on p. 29 is about a Chinese-bidder rule.",
+    "status": "draft"
+  },
+  {
+    "tender_id": "864557-2026",
+    "title": "Italia – Servizi connessi ai rifiuti urbani e domestici – Affidamento, del Servizio di spazzamento, raccolta e trasporto allo smaltimento dei rifiuti solidi urbani differenziati e indifferenziati, compresi quelli assimilati, e altri servizi di igiene pubblica all'interno dell'ARO del Comune di PRIOLO GARGALLO, con durata ottennale.",
+    "buyer": "S.R.R. A.T.O. 8 SIRACUSA",
+    "group": "Buyer PDF",
+    "file": "data/docs/864557-2026/buyer-0952ab5bb9ede30d.pdf",
+    "pages": 53,
+    "requirements": {
+      "turnover": [
+        "7500000",
+        15
+      ],
+      "similar_work": [
+        "stated",
+        16
+      ],
+      "penalty_rate": [
+        "€250",
+        20
+      ],
+      "penalty_cap": [
+        "10%",
+        21
+      ]
+    },
+    "expected": {
+      "deadline": [
+        "2026-12-14 13:00",
+        22
+      ],
+      "contract_value": [
+        "19565322.96",
+        10
+      ],
+      "cpv": [
+        "90511000-2",
+        10
+      ],
+      "duration": [
+        "8 anni",
+        11
+      ],
+      "guarantee": [
+        "2%",
+        19
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/864557-2026/buyer-0952ab5bb9ede30d.pdf",
+      "similar_work": "data/docs/864557-2026/buyer-0952ab5bb9ede30d.pdf",
+      "penalty_rate": "data/docs/864557-2026/buyer-81b2c52af7f6a1b7.pdf",
+      "penalty_cap": "data/docs/864557-2026/buyer-81b2c52af7f6a1b7.pdf",
+      "deadline": "data/docs/864557-2026/buyer-0952ab5bb9ede30d.pdf",
+      "contract_value": "data/docs/864557-2026/buyer-0952ab5bb9ede30d.pdf",
+      "cpv": "data/docs/864557-2026/buyer-0952ab5bb9ede30d.pdf",
+      "duration": "data/docs/864557-2026/buyer-0952ab5bb9ede30d.pdf",
+      "guarantee": "data/docs/864557-2026/buyer-0952ab5bb9ede30d.pdf"
+    },
+    "quotes": {
+      "deadline": "entro e non oltre le ore 13:00 del giorno 14/12/2026",
+      "contract_value": "Importo complessivo 19.565.322,96",
+      "cpv": "90511000 - 2",
+      "duration": "(escluse le eventuali opzioni) è di 8 (otto) anni",
+      "guarantee": "(pari al 2% del valore complessivo",
+      "turnover": "almeno pari a € 7.500.000,00",
+      "similar_work": "un servizio analogo al servizio oggetto della gara svolto in un Comune e/o comprensorio avente una popolazione residente complessivamente servita pari ad almeno n. 11.000 abitanti",
+      "penalty_rate": "€ 250,00 per singola",
+      "penalty_cap": "siano pari o superiori al 10% dell’importo annuo di aggiudicazione"
+    },
+    "quotes_en": {
+      "turnover": "at least € 7,500,000.00",
+      "similar_work": "a service similar to the tendered one, in a municipality and/or district serving at least 11,000 residents",
+      "penalty_rate": "€ 250.00 per single (missed schedule)",
+      "penalty_cap": "are equal to or above 10% of the yearly award amount",
+      "deadline": "no later than 13:00 on 14/12/2026",
+      "contract_value": "Total amount 19,565,322.96",
+      "cpv": "90511000-2",
+      "duration": "(excluding any options) is 8 (eight) years",
+      "guarantee": "(equal to 2% of the total value"
+    },
+    "unclear": {
+      "penalty_rate": "Taken from a penalties table whose rows are broken"
+    },
+    "clause_files": [
+      "data/docs/864557-2026/buyer-81b2c52af7f6a1b7.pdf"
+    ],
+    "notes": "CHECK: TED says 2027-01-07, but both saved files print 2026-12-14 13:00. A later extension is likely but no notice is saved. Several secondary CPVs are printed; the label is the one marked P.",
+    "status": "draft"
+  },
+  {
+    "tender_id": "865556-2026",
+    "title": "Italia – Attrezzature da laboratorio, ottiche e di precisione (escluso vetri) – FORNITURA DI CONTATORI IDRICI SMART DI DIVERSI CALIBRI, DOTATI DI SISTEMA INTEGRATO DI TELELETTURA MEDIANTE TECNOLOGIA LORAWAN, DESTINATI ALLA SOSTITUZIONE DEI MISURATORI ESISTENTI PRESSO LE UTENZE GESTITE DA IBLEA ACQUE S.P.A. NEI COMUNI DELLA PROVINCIA DI RAGUSA",
+    "buyer": "IBLEA ACQUE",
+    "group": "Buyer PDF",
+    "file": "data/docs/865556-2026/buyer-1615d6aebe81dfa9.pdf",
+    "pages": 30,
+    "requirements": {
+      "turnover": null,
+      "similar_work": [
+        "1000000",
+        11
+      ],
+      "penalty_rate": null,
+      "penalty_cap": null
+    },
+    "expected": {
+      "deadline": [
+        "2027-01-18 10:00",
+        1
+      ],
+      "contract_value": [
+        "1062700.00",
+        6
+      ],
+      "cpv": null,
+      "duration": [
+        "24 mesi",
+        7
+      ],
+      "guarantee": [
+        "2%",
+        13
+      ]
+    },
+    "files": {
+      "similar_work": "data/docs/865556-2026/buyer-1615d6aebe81dfa9.pdf",
+      "deadline": "data/docs/865556-2026/buyer-1615d6aebe81dfa9.pdf",
+      "contract_value": "data/docs/865556-2026/buyer-1615d6aebe81dfa9.pdf",
+      "duration": "data/docs/865556-2026/buyer-1615d6aebe81dfa9.pdf",
+      "guarantee": "data/docs/865556-2026/buyer-1615d6aebe81dfa9.pdf"
+    },
+    "quotes": {
+      "deadline": "Presentazione offerte entro le ore 10:00 del 18/01/2027",
+      "contract_value": "è pari a 1.062.700,00",
+      "duration": "avrà una durata di 24 mesi",
+      "guarantee": "pari a 2% dell’importo del valore complessivo",
+      "similar_work": "forniture analoghe a quelle oggetto della gara per un ammontare non inferiore ad € 1.000.000,00"
+    },
+    "quotes_en": {
+      "similar_work": "supplies similar to the tendered ones for not less than € 1,000,000.00",
+      "deadline": "Offers to be submitted by 10:00 on 18/01/2027",
+      "contract_value": "is 1,062,700.00",
+      "duration": "will last 24 months",
+      "guarantee": "equal to 2% of the total value"
+    },
+    "clause_files": [
+      "data/docs/865556-2026/buyer-2769f17a4e4d247e.pdf"
+    ],
+    "notes": "No CPV printed.",
+    "status": "draft"
+  },
+  {
+    "tender_id": "865979-2026",
+    "title": "Italia – Lavori di costruzione di condotte per acque reflue – LAVORI RIQUALIFICAZIONE SISTEMA RACCOLTA REFLUI NEL BACINO LAGO DI GARDA - SPONDA VERONESE - OPERE COLLETTORE FOGNARIO IN PRESSIONE E COMPLEMENTARI TRATTO PERGOLANA-ROCCAVELA BARDOLINO. PROGETTO 17103",
+    "buyer": "A.G.S. SpA",
+    "group": "Buyer PDF",
+    "file": "data/docs/865979-2026/buyer-84c2c80e59082659.pdf",
+    "pages": 61,
+    "requirements": {
+      "turnover": null,
+      "similar_work": null,
+      "penalty_rate": null,
+      "penalty_cap": null
+    },
+    "expected": {
+      "deadline": [
+        "2026-11-27 10:00",
+        5
+      ],
+      "contract_value": [
+        "15501701.70",
+        9
+      ],
+      "cpv": [
+        "45232411-6",
+        2
+      ],
+      "duration": [
+        "360 giorni",
+        9
+      ],
+      "guarantee": [
+        "2%",
+        24
+      ]
+    },
+    "files": {
+      "deadline": "data/docs/865979-2026/buyer-84c2c80e59082659.pdf",
+      "contract_value": "data/docs/865979-2026/buyer-84c2c80e59082659.pdf",
+      "cpv": "data/docs/865979-2026/buyer-84c2c80e59082659.pdf",
+      "duration": "data/docs/865979-2026/buyer-84c2c80e59082659.pdf",
+      "guarantee": "data/docs/865979-2026/buyer-84c2c80e59082659.pdf"
+    },
+    "quotes": {
+      "deadline": "27/11/2026 10:00",
+      "contract_value": "è pari ad € 15.501.701,70",
+      "cpv": "CPV: 45232411-6",
+      "duration": "durata complessiva di 360 giorni",
+      "guarantee": "pari al 2% del valore complessivo"
+    },
+    "quotes_en": {
+      "deadline": "27/11/2026 10:00",
+      "contract_value": "is € 15,501,701.70",
+      "cpv": "CPV: 45232411-6",
+      "duration": "total duration of 360 days",
+      "guarantee": "equal to 2% of the total value"
+    },
+    "clause_files": [],
+    "notes": "Two notices extend the deadline, finally to 2026-12-21 10:00 (buyer-8ed49a4cc1fb06e1.pdf). The label is the date printed in this file. buyer-95129659156d0ce2.pdf is a near-identical copy, so it is left out.",
+    "status": "draft"
+  },
+  {
+    "tender_id": "866504-2026",
+    "title": "Italia – Servizi di assistenza sociale per bambini e giovani – AFFIDAMENTO IN APPALTO DELLA GESTIONE DEI SERVIZI RIVOLTI ALLA POPOLAZIONE GIOVANILE E DEGLI SPAZI DI AGGREGAZIONE – PERIODO MARZO 2027/FEBBRAIO 2029 RINNOVABILE PER IL PERIODO MARZO 2029/FEBBRAIO 203",
+    "buyer": "UNIONE TRESINARO SECCHIA",
+    "group": "Buyer PDF",
+    "file": "data/docs/866504-2026/buyer-ac2d7bb768574cf6.pdf",
+    "pages": 42,
+    "requirements": {
+      "turnover": null,
+      "similar_work": [
+        "2 contracts",
+        13
+      ],
+      "penalty_rate": [
+        "1.5‰",
+        17
+      ],
+      "penalty_cap": [
+        "10%",
+        18
+      ]
+    },
+    "expected": {
+      "deadline": [
+        "2027-01-18 10:00",
+        20
+      ],
+      "contract_value": [
+        "889106.92",
+        8
+      ],
+      "cpv": [
+        "85311300-5",
+        1
+      ],
+      "duration": [
+        "2 anni",
+        9
+      ],
+      "guarantee": [
+        "2%",
+        17
+      ]
+    },
+    "files": {
+      "similar_work": "data/docs/866504-2026/buyer-ac2d7bb768574cf6.pdf",
+      "penalty_rate": "data/docs/866504-2026/buyer-81c376efa472c2d2-fd2b831d9a9e.pdf",
+      "penalty_cap": "data/docs/866504-2026/buyer-81c376efa472c2d2-fd2b831d9a9e.pdf",
+      "deadline": "data/docs/866504-2026/buyer-ac2d7bb768574cf6.pdf",
+      "contract_value": "data/docs/866504-2026/buyer-ac2d7bb768574cf6.pdf",
+      "cpv": "data/docs/866504-2026/buyer-ac2d7bb768574cf6.pdf",
+      "duration": "data/docs/866504-2026/buyer-ac2d7bb768574cf6.pdf",
+      "guarantee": "data/docs/866504-2026/buyer-ac2d7bb768574cf6.pdf"
+    },
+    "quotes": {
+      "deadline": "entro e non oltre le ore 10:00 del giorno 18/01/2027",
+      "contract_value": "VALORE GLOBALE STIMATO (A+B) € 889.106,92",
+      "cpv": "CPV: 85311300-5",
+      "duration": "(escluse le eventuali opzioni) è di due anni",
+      "guarantee": "garanzia provvisoria pari al 2% del valore complessivo",
+      "similar_work": "almeno n. due contratti con oggetto analogo a quello in affidamento",
+      "penalty_rate": "una penale pari all'1,5 per mille dell'ammontare netto contrattuale per ogni giorno di ritardo",
+      "penalty_cap": "non possono superare complessivamente il dieci per cento dell’ammontare netto contrattuale"
+    },
+    "quotes_en": {
+      "similar_work": "at least two contracts with a similar subject to the one being awarded",
+      "penalty_rate": "a penalty of 1.5‰ of the net contract amount for each day of delay",
+      "penalty_cap": "cannot exceed ten per cent of the net contract amount in total",
+      "deadline": "no later than 10:00 on 18/01/2027",
+      "contract_value": "ESTIMATED TOTAL VALUE (A+B) € 889,106.92",
+      "cpv": "CPV: 85311300-5",
+      "duration": "(excluding any options) is two years",
+      "guarantee": "bid guarantee of 2% of the total value"
+    },
+    "clause_files": [
+      "data/docs/866504-2026/buyer-81c376efa472c2d2-fd2b831d9a9e.pdf",
+      "data/docs/866504-2026/buyer-3bab139cb5b70239.pdf"
+    ],
+    "notes": "Duration is printed in words (\"due anni\"). Value includes renewal and options; the base amount is 334801.22 (p. 7).",
+    "status": "draft"
+  },
+  {
+    "tender_id": "866679-2026",
+    "title": "Italia – Impianti di riciclaggio – FORNITURA, POSA IN OPERA E MESSA IN ESERCIZIO DI UNA NUOVA LINEA IMPIANTISTICA AL FINE DELL’ADEGUAMENTO FUNZIONALE DELLA SEZIONE DI TRATTAMENTO RSU E VALORIZZAZIONE CSS PRESSO LO STABILIMENTO DI BORGO SAN DALMAZZO (CN)",
+    "buyer": "ACSR SpA",
+    "group": "Buyer PDF",
+    "file": "data/docs/866679-2026/buyer-f9e86fdd11eb5c6d.pdf",
+    "pages": 67,
+    "requirements": {
+      "turnover": [
+        "10000000",
+        20
+      ],
+      "similar_work": [
+        "stated",
+        20
+      ],
+      "penalty_rate": [
+        "1‰",
+        34
+      ],
+      "penalty_cap": [
+        "10%",
+        35
+      ]
+    },
+    "expected": {
+      "deadline": [
+        "2027-02-01 13:00",
+        35
+      ],
+      "contract_value": [
+        "5205000.00",
+        1
+      ],
+      "cpv": [
+        "42914000-6",
+        1
+      ],
+      "guarantee": [
+        "2%",
+        31
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/866679-2026/buyer-f9e86fdd11eb5c6d.pdf",
+      "similar_work": "data/docs/866679-2026/buyer-f9e86fdd11eb5c6d.pdf",
+      "penalty_rate": "data/docs/866679-2026/buyer-dca528027b535713.pdf",
+      "penalty_cap": "data/docs/866679-2026/buyer-dca528027b535713.pdf",
+      "deadline": "data/docs/866679-2026/buyer-f9e86fdd11eb5c6d.pdf",
+      "contract_value": "data/docs/866679-2026/buyer-f9e86fdd11eb5c6d.pdf",
+      "cpv": "data/docs/866679-2026/buyer-f9e86fdd11eb5c6d.pdf",
+      "guarantee": "data/docs/866679-2026/buyer-f9e86fdd11eb5c6d.pdf"
+    },
+    "quotes": {
+      "deadline": "entro e non oltre le ore 13:00 del giorno 1 febbraio 2027",
+      "contract_value": "Importo totale dell’appalto € 5.205.000,00",
+      "cpv": "CPV 42914000-6",
+      "guarantee": "garanzia provvisoria pari a 2% del valore complessivo",
+      "turnover": "almeno pari € 10.000.000,00 IVA esclusa",
+      "similar_work": "almeno una linea analoga a quella oggetto della presente gara",
+      "penalty_rate": "una penale pari allo 1,00 per mille dell'importo contrattuale, per ogni giorno naturale e consecutivo di ritardo",
+      "penalty_cap": "non può superare il 10% (dieci per cento) dell'importo contrattuale"
+    },
+    "quotes_en": {
+      "turnover": "at least € 10,000,000.00 excluding VAT",
+      "similar_work": "at least one line similar to the one in this tender",
+      "penalty_rate": "a penalty of 1.00‰ of the contract amount for each consecutive calendar day of delay",
+      "penalty_cap": "cannot exceed 10% (ten per cent) of the contract amount",
+      "deadline": "no later than 13:00 on 1 February 2027",
+      "contract_value": "Total contract amount € 5,205,000.00",
+      "cpv": "CPV 42914000-6",
+      "guarantee": "bid guarantee of 2% of the total value"
+    },
+    "clause_files": [
+      "data/docs/866679-2026/buyer-dca528027b535713.pdf",
+      "data/docs/866679-2026/buyer-3bbe18e918f158c3.docx"
+    ],
+    "notes": "Duration left out: p. 14 gives 25 + 300 + 15 days for separate phases and no total. Value includes safety costs; the base amount is 5170000.00 (p. 13).",
+    "status": "draft"
+  },
+  {
+    "tender_id": "867268-2026",
+    "title": "Italia – Servizi di assistenza sociale e servizi affini – SERVIZI DI ACCOGLIENZA NELL’AMBITO SISTEMA DI ACCOGLIENZA E INTEGRAZIONE – SAI PERIODO 24 MESI.",
+    "buyer": "UNIONE COMUNI ALTA SABINA",
+    "group": "Buyer PDF",
+    "file": "data/docs/867268-2026/bando-e-disciplinare-di-gara-.pdf",
+    "pages": 34,
+    "requirements": {
+      "turnover": [
+        "1140048 or x1",
+        9
+      ],
+      "similar_work": [
+        "2 contracts",
+        10
+      ],
+      "penalty_rate": [
+        "€250",
+        11
+      ],
+      "penalty_cap": [
+        "10%",
+        11
+      ]
+    },
+    "expected": {
+      "deadline": [
+        "2026-12-10 12:00",
+        16
+      ],
+      "contract_value": [
+        "1315432.63",
+        5
+      ],
+      "cpv": [
+        "85312100-5",
+        3
+      ],
+      "duration": [
+        "24 mesi",
+        4
+      ],
+      "guarantee": [
+        "2%",
+        12
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/867268-2026/bando-e-disciplinare-di-gara-.pdf",
+      "similar_work": "data/docs/867268-2026/bando-e-disciplinare-di-gara-.pdf",
+      "penalty_rate": "data/docs/867268-2026/capitolato-speciale-dappalto.pdf",
+      "penalty_cap": "data/docs/867268-2026/capitolato-speciale-dappalto.pdf",
+      "deadline": "data/docs/867268-2026/bando-e-disciplinare-di-gara-.pdf",
+      "contract_value": "data/docs/867268-2026/bando-e-disciplinare-di-gara-.pdf",
+      "cpv": "data/docs/867268-2026/bando-e-disciplinare-di-gara-.pdf",
+      "duration": "data/docs/867268-2026/bando-e-disciplinare-di-gara-.pdf",
+      "guarantee": "data/docs/867268-2026/bando-e-disciplinare-di-gara-.pdf"
+    },
+    "quotes": {
+      "deadline": "10/12/2026 12:00:00",
+      "contract_value": "è pari ad 1.315.432,63 euro",
+      "cpv": "85312100-5 P",
+      "duration": "La durata dell’affidamento è di 24 mesi",
+      "guarantee": "garanzia provvisoria pari a al 2% del valore complessivo",
+      "turnover": "pari all’importo del presente appalto",
+      "similar_work": "almeno DUE servizi analoghi a quello oggetto del presente appalto a favore di amministrazioni pubbliche",
+      "penalty_rate": "€ 250,00/giorno",
+      "penalty_cap": "non potranno comunque essere superiori al 10% del valore complessivo del contratto"
+    },
+    "quotes_en": {
+      "turnover": "equal to the amount of this contract",
+      "similar_work": "at least TWO services similar to the one tendered, for public authorities",
+      "penalty_rate": "€ 250.00 per day",
+      "penalty_cap": "can never exceed 10% of the total contract value",
+      "deadline": "10/12/2026 12:00:00",
+      "contract_value": "is € 1,315,432.63",
+      "cpv": "85312100-5, main (P)",
+      "duration": "The contract lasts 24 months",
+      "guarantee": "bid guarantee of 2% of the total value"
+    },
+    "unclear": {
+      "turnover": "The rule goes on with an alternative of € 1,140,048.00 on the next page"
+    },
+    "clause_files": [
+      "data/docs/867268-2026/capitolato-speciale-dappalto.pdf"
+    ],
+    "notes": "CHECK: TED says 2026-12-18. The label is the date in the file for uploading administrative and technical documents (p. 16); no separate date for the price offer is printed. Comune di Ripalimosani runs the procedure for Unione dei Comuni Alta Sabina.",
+    "status": "draft"
+  }
+]

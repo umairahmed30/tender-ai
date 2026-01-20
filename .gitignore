@@ -1,9 +1,13 @@
+# Python
 .venv/
-data/
 __pycache__/
-*.db
-
 .ruff_cache/
-.pytest_cache/
+
+# Private: database, documents and settings
+data/
+*.db
 .env
-/sample.json
+
+# Node
+node_modules/
+.next/
