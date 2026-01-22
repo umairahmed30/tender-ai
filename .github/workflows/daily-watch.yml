@@ -1,0 +1,41 @@
+name: Daily tender watch
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: daily-tender-watch
+  cancel-in-progress: false
+jobs:
+  triage:
+    if: vars.TENDER_HOSTED_WATCH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r backend/requirements.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/watch/watch.sqlite3
+          key: tender-watch-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            tender-watch-v1-
+      - run: python src/daily_watch.py --backend claude
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+      - uses: actions/cache/save@v4
+        with:
+          path: data/watch/watch.sqlite3
+          key: tender-watch-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tender-watch-${{ github.run_id }}-${{ github.run_attempt }}
+          path: data/watch/
+          retention-days: 30

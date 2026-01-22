@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "tender-ai": {
+      "type": "stdio",
+      "command": "./.venv/bin/python",
+      "args": ["backend/tender_mcp.py"]
+    }
+  }
+}

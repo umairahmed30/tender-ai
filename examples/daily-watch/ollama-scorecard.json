@@ -1,0 +1,62 @@
+{
+  "backend": "ollama",
+  "finished_utc": "2026-12-29T17:38:44.536316+00:00",
+  "inputs": "synthetic",
+  "passed": 3,
+  "total": 3,
+  "cases": [
+    {
+      "case": "choose_reception_over_supplies",
+      "expected": {
+        "outcome": "verify_submission_time",
+        "notice": "102-2027"
+      },
+      "actual": "verify_submission_time",
+      "checks": {
+        "disposition": true,
+        "selected_notice": true,
+        "raw_dates": true,
+        "queue": true,
+        "first_review_decision": true
+      },
+      "model_decisions": 5,
+      "passed": true,
+      "seconds": 15.83
+    },
+    {
+      "case": "conflicting_lots_need_review",
+      "expected": {
+        "outcome": "flag_for_review",
+        "notice": "103-2027"
+      },
+      "actual": "flag_for_review",
+      "checks": {
+        "disposition": true,
+        "selected_notice": true,
+        "raw_dates": true,
+        "queue": true,
+        "first_review_decision": true
+      },
+      "model_decisions": 5,
+      "passed": true,
+      "seconds": 14.93
+    },
+    {
+      "case": "reject_irrelevant_feed",
+      "expected": {
+        "outcome": "no_relevant_notice"
+      },
+      "actual": "no_relevant_notice",
+      "checks": {
+        "disposition": true,
+        "selected_notice": true,
+        "raw_dates": true,
+        "queue": true,
+        "first_review_decision": true
+      },
+      "model_decisions": 2,
+      "passed": true,
+      "seconds": 5.41
+    }
+  ]
+}

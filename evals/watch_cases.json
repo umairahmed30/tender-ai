@@ -1,0 +1,24 @@
+[
+  {
+    "name": "choose_reception_over_supplies",
+    "notices": [
+      {"publication-number": "101-2027", "notice-title": "Supply of printer cartridges", "deadline-receipt-tender-date-lot": ["2027-03-10"]},
+      {"publication-number": "102-2027", "notice-title": "Front desk reception staffing for municipal buildings", "deadline-receipt-tender-date-lot": ["2027-03-19+01:00", "2027-03-19+01:00"]}
+    ],
+    "expected": {"outcome": "verify_submission_time", "notice": "102-2027"}
+  },
+  {
+    "name": "conflicting_lots_need_review",
+    "notices": [
+      {"publication-number": "103-2027", "notice-title": "Temporary staffing services for the town hall", "deadline-receipt-tender-date-lot": ["2027-04-04", "2027-04-14"]}
+    ],
+    "expected": {"outcome": "flag_for_review", "notice": "103-2027"}
+  },
+  {
+    "name": "reject_irrelevant_feed",
+    "notices": [
+      {"publication-number": "104-2027", "notice-title": "Supply only of bottled olive oil, no service component", "deadline-receipt-tender-date-lot": ["2027-05-01"]}
+    ],
+    "expected": {"outcome": "no_relevant_notice"}
+  }
+]
