@@ -59,14 +59,28 @@ Paths are inside `backend/tender_ai/`, unless they start with `frontend/`.
 | Dates, values and codes | `extraction/extract.py`, `deadlines.py`, `tables.py` |
 | Requirements and penalties | `extraction/requirements.py` |
 | Matching | `matching/engine.py`, `services.py`, `turnover.py`, `eligibility.py` |
+| How the winner is chosen, and the lots | `extraction/award.py`, `lots.py` |
+| Past winners, prices and early notices | `anac/market.py` reads them, `services/market.py` counts |
+| What a bid still needs (Bid check) | `services/readiness.py` |
+| Company certificates and past contracts, and each rule compared with them | `matching/records.py`, `requirement_checks.py` |
 | Kinds of work in the company form | `api/catalogue.json` |
 | Saved companies and their news | `services/alerts.py` |
+| Home page | `api/routes/today.py`, `frontend/app/page.tsx`, `components/today/` |
+| Requests to TED, and trying again | `ted/client.py` |
+| Checklist of a bid, suggested tasks | `services/tasks.py`, `frontend/components/bids/checklist.tsx` |
+| Short summary and the page to print | `frontend/lib/summary.ts`, `components/tenders/in-short.tsx`, `app/tenders/[id]/report/` |
+| Reminders, hidden tenders, kept searches | `services/reminders.py`, `hidden.py`, `searches.py` |
+| Conflicts and checks in the list | `services/marks.py` |
+| Deadline for a calendar | `frontend/lib/calendar.ts` |
+| Results kept in memory for speed | `database/kept.py`. Callers must not change what they get |
+| Match score in the tender list | `services/fit.py` |
+| Filters of the tender list | `api/routes/tenders.py`, `frontend/lib/ranges.ts`, `components/tenders/filters.tsx` |
 | Bids, checks, conflicts, history | `services/bids.py`, `checks.py`, `findings.py`, `activity.py` |
 | Questions | `rag/query.py`, `semantic_search.py`, `answer.py` |
 | API | `api/routes/`, one file for each subject, and `api/models.py` |
 | Web pages | `frontend/app/`, `frontend/components/` |
 | Wording and logic of the web app | `frontend/lib/` |
-| Colors and layout | `frontend/app/globals.css` |
+| Colors, layout and motion | `frontend/app/globals.css` |
 
 ## Data
 

@@ -124,6 +124,7 @@ def clauses(lines):
 
 
 def _documents(line, text, lower, list_status, bullet):
+    """Yield the documents that a line asks for, such as the DGUE or the technical offer."""
     matched_doc = False
     if len(line) < 260:
         for title, pattern in DOCS.items():
@@ -169,6 +170,7 @@ def _documents(line, text, lower, list_status, bullet):
 
 
 def _qualifications(line, text, pair, lower):
+    """Yield turnover, experience and registrations that a line asks for."""
     if re.search(
         r"fatturato (?:globale|minimo|specifico)|(?:annual |minimum )?turnover|minimum revenue", line, re.I
     ):
@@ -199,6 +201,7 @@ def _qualifications(line, text, pair, lower):
 
 
 def _certificates_and_guarantees(lines, i, line, text, bullet, list_status):
+    """Yield certificates and the bid guarantee, with their figures."""
     for cert in CERT.finditer(line):
         nearby = " ".join(lines[max(0, i - 2) : i + 1])
         if not re.search(
@@ -224,6 +227,7 @@ def _certificates_and_guarantees(lines, i, line, text, bullet, list_status):
 
 
 def _duration_and_scoring(lines, i, line, text):
+    """Yield how long the contract lasts and how the offers are scored."""
     if re.search(
         r"durata (?:del contratto|dell.appalto|della fornitura|del servizio)|contract (?:term|duration)|"
         r"(?:^|riepilogo )durata\s*[:–-]?\s*\d+|contract (?:will last|runs for)|"
@@ -257,6 +261,7 @@ def _duration_and_scoring(lines, i, line, text):
 
 
 def _submission_and_visits(line, text, lower):
+    """Yield how to send the offer, and if a visit to the site is needed."""
     if (
         re.search(r"offert[ae]|bids?|proposals?|submi(?:t|ssion)", line, re.I)
         and re.search(r"presentat[ae]|inviare|pervenire|submit|submission", text, re.I)

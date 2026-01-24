@@ -38,7 +38,10 @@ from tender_ai.ted.fetch_notices import ingest_ted
 
 logger = logging.getLogger(__name__)
 
-SITES_AT_ONCE = 5
+# Different sites are visited side by side. One provider never gets two visits at the same time.
+SITES_AT_ONCE = 20
+# A site that did not answer from this computer is tried again after this many days.
+SILENT_DAYS = 3
 HUMAN_CHECK = "Human verification required"
 _TED_CLOSED_UNTIL = [0.0]
 _TURNS = defaultdict(threading.Lock)
@@ -121,30 +124,42 @@ def collect(tender_id, links, notice_data=None):
     )
 
 
-def collect_many(rows, work):
+def saved_notice(raw_path, tender_id):
+    """Return the notice. The official data is newer than the saved search result and has the titles of the lots."""
+    return notice_context(raw_path, tender_id) | official_notice(tender_id)
+
+
+def collect_many(rows, work, limit=None, first=()):
     """Collect several tenders, visiting a few providers at once.
 
     ``rows`` holds (tender ID, stored links, raw notice path). Tenders of one
     provider are visited one after another with a pause between them. Yields
     (tender ID, result) as soon as each is ready. A tender that fails is logged
-    and yields None, so it cannot stop the others.
+    and yields None, so it cannot stop the others. After ``limit`` seconds no new
+    visit starts: the tenders that are left wait for the next update. Tenders in
+    ``first`` go before the others of their provider.
     """
     groups = defaultdict(list)
-    for tid, raw, raw_path in rows:
-        # The official data is newer than the saved search result and has the titles of the lots.
-        links, notice = json.loads(raw or "{}"), notice_context(raw_path, tid) | official_notice(tid)
-        urls = buyer_links(links, notice)
-        groups[provider_of(urls[0]) if urls else ""].append((tid, links, notice))
+    for tid, raw, raw_path in sorted(rows, key=lambda row: row[0] not in first):
+        links = json.loads(raw or "{}")
+        # Opening the notice takes time, so it waits for the visit when the link is known without it.
+        urls = links.get("buyer_pages") or buyer_links(links, saved_notice(raw_path, tid))
+        groups[provider_of(urls[0]) if urls else ""].append((tid, links, raw_path))
     ready, stop = queue.Queue(), threading.Event()
+    end = time.monotonic() + limit if limit else float("inf")
 
     def visit(group):
-        for position, (tid, links, notice) in enumerate(group):
+        for position, (tid, links, raw_path) in enumerate(group):
             if position:
                 time.sleep(1)  # Be polite to buyer portals.
             if stop.is_set():
                 return
+            if time.monotonic() >= end:
+                for _ in group[position:]:
+                    ready.put(None)
+                return
             try:
-                result = work(tid, links, notice)
+                result = work(tid, links, saved_notice(raw_path, tid))
             except Exception as exc:
                 logger.warning("Could not collect %s: %s: %s", tid, type(exc).__name__, exc)
                 result = None
@@ -152,11 +167,13 @@ def collect_many(rows, work):
 
     pool = ThreadPoolExecutor(SITES_AT_ONCE, thread_name_prefix="collect")
     try:
-        # The provider with the most tenders decides the total time, so it starts first.
-        for group in sorted(groups.values(), key=len, reverse=True):
+        # The provider with the most tenders takes longest, so it starts early.
+        for group in sorted(groups.values(), key=lambda group: (group[0][0] not in first, -len(group))):
             pool.submit(visit, group)
         for _ in range(sum(map(len, groups.values()))):
-            yield ready.get()
+            visited = ready.get()
+            if visited:
+                yield visited
     finally:
         stop.set()
         pool.shutdown(cancel_futures=True)
@@ -190,6 +207,7 @@ def forget_old_text(db, tid, changed, saved):
 
 
 def _notice_pdf(tender_id, links, notes, label):
+    """Download TED's PDF of the notice once. Returns the file and why it is missing, if it is."""
     reason, sources = None, ted_pdf_urls(json.dumps(links), tender_id)
     if sources and time.monotonic() < _TED_CLOSED_UNTIL[0]:
         # TED keeps asking for a person once it started, so asking again only costs time.
@@ -231,6 +249,7 @@ def _notice_links(notice, notes):
 
 
 def _collect_buyers(tender_id, urls, paths, notes, domains, notice_data, status):
+    """Visit each buyer page of a tender. One page that fails does not stop the others."""
     # Try every distinct buyer/document URL. Results accumulate across URLs.
     for url in dict.fromkeys(urls):
         try:
@@ -360,10 +379,13 @@ def _select_tenders(db, limit, retry, pending_only):
             GROUP BY t.tender_id ORDER BY last, t.tender_id
             """
         )
+        lately = (datetime.now(timezone.utc) - timedelta(days=SILENT_DAYS)).strftime("%Y%m%dT%H%M%S")
         waiting = [
             tid
-            for tid, paths, result, _ in rows
-            if not has_documents(json.loads(paths or "[]")) and problem(json.loads(result)) not in BY_HAND
+            for tid, paths, result, last in rows
+            if not has_documents(json.loads(paths or "[]"))
+            and problem(json.loads(result)) not in BY_HAND
+            and not (last > lately and "does not answer from this computer" in result)
         ]
         still_open = set(_open_first(db, waiting))
         ids = [tid for tid in waiting if tid in still_open][:limit]
@@ -408,11 +430,21 @@ def _save_result(db, stamp, tid, result):
     db.commit()
 
 
-def run_batch(limit=10, retry=False, pending_only=False, progress=None, tender_id=None):
+def run_batch(
+    limit=10,
+    retry=False,
+    pending_only=False,
+    progress=None,
+    tender_id=None,
+    time_limit=None,
+    on_files=None,
+    first=(),
+):
     """Process a batch of tenders and persist one result row per attempt.
 
     Normal mode mixes fresh TED results with queued work; retry mode revisits
     tenders whose previous collection was incomplete, oldest attempt first.
+    ``on_files`` is called with the ID of each tender that got new files.
     """
     # A batch_id groups all attempts made in this run.
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
@@ -426,7 +458,7 @@ def run_batch(limit=10, retry=False, pending_only=False, progress=None, tender_i
         ]
         rows = [row for row in rows if row]
         saved = {row[0]: json.loads(row[3] or "[]") for row in rows}
-        visits = collect_many([row[:3] for row in rows], report_changes(saved, collect))
+        visits = collect_many([row[:3] for row in rows], report_changes(saved, collect), time_limit, first)
         results = []
         for done, (tid, result) in enumerate(visits, 1):
             if progress:
@@ -438,10 +470,14 @@ def run_batch(limit=10, retry=False, pending_only=False, progress=None, tender_i
             # Persist the outcome and the cumulative file list for this tender.
             forget_old_text(db, tid, result["changed"], saved[tid])
             _save_result(db, stamp, tid, result)
+            if on_files and result["changed"]:
+                on_files(tid)
             logger.info("tender=%s status=%s domains=%s", tid, result["status"], ", ".join(result["domains"]))
     output = (DATA_DIR / "batches") / f"{stamp}.json"
     output.parent.mkdir(exist_ok=True)
     output.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+    if len(rows) > len(results):
+        print(f"{len(rows) - len(results)} tenders are left for the next update.")
     print(f"Checked {len(results)} of {limit} requested:", dict(Counter(r["status"] for r in results)))
     print("Report:", output)
     return results

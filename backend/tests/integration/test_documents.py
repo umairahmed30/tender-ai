@@ -2,8 +2,10 @@
 
 import io
 import json
+import os
 import subprocess
 import sys
+import threading
 import unittest
 import zipfile
 from datetime import date, datetime, timedelta, timezone
@@ -19,7 +21,7 @@ from tender_ai.collector.file_choice import clean_name, readable_name
 from tender_ai.database.connection import database
 from tender_ai.database.notices import add_files, added_at, create_table, rome_now
 from tender_ai.documents.document_text import Page
-from tender_ai.services import daily_update, reading, runs, schedule
+from tender_ai.services import alerts, daily_update, reading, runs, schedule
 
 BYTES = {"Content-Type": "application/octet-stream"}
 CLAUSE = (
@@ -53,6 +55,7 @@ class DocumentCase(unittest.TestCase):
         for target, name, value in (
             ("tender_ai.database.connection", "DB_PATH", self.folder / "test.db"),
             ("tender_ai.collector.by_hand", "DOCS_DIR", self.folder / "docs"),
+            ("tender_ai.services.daily_update.market", "update", lambda *_: {}),
             ("tender_ai.services.reading", "extract_pages", fake_extract),
             ("tender_ai.services.reading", "reader", self.reader),
             ("tender_ai.services.runs", "LOCK", self.folder / "refresh.lock"),
@@ -325,6 +328,16 @@ class UpdateTests(DocumentCase):
         ):
             # A person has to visit a site that refuses tools.
             self.assertEqual(retry(), [])
+            # A silent site rests for some days.
+            silent = json.dumps(
+                dict(details=["Needs review: buyer.example does not answer from this computer"])
+            )
+            now = datetime.now(timezone.utc)
+            with database() as db:
+                for days, rests in ((1, True), (4, False)):
+                    stamp = (now - timedelta(days=days)).strftime("%Y%m%dT%H%M%S%fZ")
+                    db.execute("UPDATE collection_results SET result = ?, batch_id = ?", (silent, stamp))
+                    self.assertEqual(batch._select_tenders(db, 1, True, False), [] if rests else ["1-2026"])
             with database() as db:
                 db.execute("UPDATE collection_results SET result='{}'")
             self.assertEqual(retry(), [[]])
@@ -404,8 +417,8 @@ class UpdateTests(DocumentCase):
             return set(found)
 
         self.assertEqual(visits(today), {*later, "soon", "moved"})
-        # The same day again: only what is urgent.
-        self.assertEqual(visits(today, ["moved — new date"]), {"soon", "moved"})
+        # The same day again: only a new deadline.
+        self.assertEqual(visits(today, ["moved — new date"]), {"moved"})
         following = [visits(today + timedelta(days=days)) for days in (1, 2, 3)]
         self.assertEqual(set.union(*following), {*later, "soon", "moved"})
         for found in following:
@@ -474,6 +487,136 @@ class UpdateTests(DocumentCase):
         self.assertLess(process.returncode, 0)
         answer = self.client.get("/updates").json()
         self.assertEqual((answer["running"], answer["stopped"]["done"]), (False, 2))
+        # The log tells that a person did it.
+        log = runs.LOG.read_text()
+        self.assertIn("stopped from the app during step 5: Collecting documents", log)
+        self.assertIsNone(runs.cut_off())
+
+    def test_the_log_tells_when_an_update_ended_by_itself(self):
+        with (
+            patch.object(daily_update, "refresh") as refresh,
+            patch.object(daily_update, "wait_for_network"),
+            patch.object(daily_update.os, "chdir"),
+            patch.object(sys, "argv", ["refresh"]),
+            patch("builtins.print") as output,
+        ):
+            runs.show("Collecting documents", 6, 13)
+            runs.note_reading({"7-2026"})
+            daily_update.main()
+            self.assertIn("ended by itself during step 6: Collecting documents", output.call_args.args[0])
+            refresh.assert_called_once_with(["7-2026"])  # Its documents may have caused it.
+            output.reset_mock()
+            daily_update.main()  # The one before finished.
+            output.assert_not_called()
+            refresh.assert_called_with([])
+
+    def test_documents_are_read_while_buyers_are_visited(self):
+        def visit(*_args, on_files, pending_only=False, **_options):
+            if pending_only:
+                on_files("2-2026")
+                self.assertTrue(both.wait(10))  # Collecting goes on while the documents are read.
+            order.append("visited")
+            return []
+
+        def read(tid, _stop):
+            order.append(tid)
+            if {"1-2026", "2-2026"} <= set(order):
+                both.set()
+            return []
+
+        order, both = [], threading.Event()
+        with (
+            patch.object(daily_update, "add_notices", return_value=[]),
+            patch.object(
+                daily_update.anac, "update", return_value={"new": [], "moved": [], "complete": False}
+            ),
+            patch.object(daily_update, "refresh_notices", return_value=[]),
+            patch.object(daily_update, "waiting_documents", return_value=["1-2026", "3-2026"]),
+            patch.object(reading, "read_new_documents", side_effect=read),
+            patch.object(daily_update, "prepare_rules_of") as rules,
+            patch.object(daily_update, "run_batch", side_effect=visit),
+            patch.object(daily_update, "coverage"),
+        ):
+            daily_update.refresh(["3-2026"])
+        self.assertEqual(set(order[:2]), {"1-2026", "2-2026"})
+        self.assertEqual(order[2:], ["visited", "visited", "3-2026"])
+        self.assertEqual({call.args[0] for call in rules.call_args_list}, {"1-2026", "2-2026", "3-2026"})
+        problems = self.client.get("/updates").json()["last_run"]["problems"]
+        self.assertEqual(len(problems), 1)
+        self.assertIn("ANAC stopped answering", problems[0])
+
+    def test_tenders_that_fit_a_company_go_first(self):
+        profile = json.loads((Path(__file__).parents[2] / "examples" / "company.json").read_text())
+        with database(initialize=True) as db:
+            number = alerts.save_company(db, profile)
+        found = {"1-2026": "review", "2-2026": "reject", "3-2026": "shortlist", "4-2026": "expired"}
+        with patch.object(
+            daily_update, "fits", return_value={tid: {"decision": word} for tid, word in found.items()}
+        ) as fits:
+            self.assertEqual(daily_update.wanted(), {"1-2026", "3-2026"})
+        self.assertEqual(fits.call_args.args[1], number)
+
+    def test_reading_stops_when_the_time_is_over(self):
+        opened, go_on, stopped = threading.Event(), threading.Event(), []
+        self.addCleanup(go_on.set)
+
+        def read(tid, stop):
+            if tid == "slow":
+                opened.set()
+                go_on.wait(10)
+                stopped.append(stop.is_set())
+            return [f"{tid} problem"]
+
+        with (
+            patch.object(reading, "read_new_documents", side_effect=read) as reads,
+            patch.object(reading, "readers", return_value=1),
+        ):
+            reader = reading.UpdateReader(lambda _tid: None)
+            for tid in ("quick", "slow", "later"):
+                reader.add(tid)
+            opened.wait(10)
+            # Nobody waits for the slow one, but it is finished.
+            self.assertEqual(reader.finish(limit=0.1), ["quick: quick problem"])
+            self.assertEqual(stopped, [])
+            go_on.set()
+            reader.close()
+            self.assertEqual(stopped, [True])
+        self.assertEqual([call.args[0] for call in reads.call_args_list], ["quick", "slow"])
+
+    def test_the_next_document_waits_when_the_time_is_over(self):
+        files = [self.summary.parent / f"buyer-{number}.pdf" for number in (1, 2)]
+        for file in files:
+            file.write_bytes(b"text")
+        with database() as db:
+            db.execute("UPDATE tenders SET local_paths = ?", (json.dumps(list(map(str, files))),))
+        stop = threading.Event()
+
+        def one(path):
+            stop.set()
+            return fake_extract(path)
+
+        with patch.object(reading, "extract_pages", side_effect=one):
+            reading.read_new_documents("1-2026", stop)
+        with database() as db:
+            self.assertEqual(reading.unread(db, "1-2026"), [str(files[1])])
+
+    def test_a_file_that_changes_while_it_is_read_is_read_again(self):
+        file = self.summary.parent / "buyer-1.pdf"
+        file.write_bytes(b"old")
+        with database() as db:
+            db.execute("UPDATE tenders SET local_paths = ?", (json.dumps([str(file)]),))
+
+        def replaced(path):
+            pages = fake_extract(path)
+            os.utime(path, (1, 1))
+            return pages
+
+        with patch.object(reading, "extract_pages", side_effect=replaced):
+            reading.read_new_documents("1-2026")
+        with database() as db:
+            self.assertEqual(reading.unread(db, "1-2026"), [str(file)])
+            reading.read_new_documents("1-2026")
+            self.assertEqual(reading.unread(db, "1-2026"), [])
 
     def test_updates_never_overlap(self):
         with runs.only_one() as first, runs.only_one() as second:

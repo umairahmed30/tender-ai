@@ -2,6 +2,7 @@
 
 import json
 import os
+import sqlite3
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,6 +16,7 @@ from tender_ai.database.connection import database
 from tender_ai.database.pages import replace_pages
 from tender_ai.matching.engine import CANONICAL, REGION_ALIASES, normalize_name
 from tender_ai.matching.services import normalize_phrase, validate_profile
+from tender_ai.ted.notice_details import create_table
 
 FIXTURE_TEXT = "Termine ultimo per la presentazione delle offerte: 11/01/2027 12:00."
 
@@ -148,6 +150,42 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(payload["indexed_tenders"], 0)
         self.assertIsInstance(payload["ai_available"], bool)
         self.assertEqual(payload["version"], "0.1.0")
+
+    def test_list_filters_by_region_kind_and_value(self):
+        rows = {
+            "10-2026": (["ITA", "ITC4C"], ["45233140", "79000000"], "90000"),
+            "11-2026": (["ITC45", "ITH35"], ["33100000"], "150000"),
+            "12-2026": (["ITA"], ["90910000"], "7000000"),
+            "13-2026": ([], [], None),
+        }
+        with sqlite3.connect(self.db_path) as db:
+            create_table(db)
+            for tender_id, (places, cpv, value) in rows.items():
+                db.execute(
+                    "INSERT INTO tenders (tender_id, source, title, place_of_performance, cpv_codes, local_paths) "
+                    "VALUES (?, 'ted', 'x', ?, ?, '[]')",
+                    (tender_id, json.dumps(places), json.dumps(cpv)),
+                )
+                notice = {"publication-number": tender_id, "estimated-value-proc": value}
+                db.execute(
+                    "INSERT INTO notice_details VALUES (?, ?, ?, '[]', '')",
+                    (tender_id, tender_id, json.dumps(notice)),
+                )
+        for query, expected in (
+            ("region=ITC4", {"10-2026", "11-2026"}),
+            ("region=ITH3", {"11-2026"}),
+            ("region=none", {"12-2026", "13-2026"}),
+            ("kind=works", {"10-2026"}),
+            ("kind=supplies", {"11-2026"}),
+            ("kind=services&min_value=1", {"12-2026"}),
+            ("max_value=150000", {"10-2026"}),
+            ("min_value=150000&max_value=1000000", {"11-2026"}),
+            ("region=ITC4&kind=supplies", {"11-2026"}),
+        ):
+            with self.subTest(query=query):
+                items = self.client.get(f"/tenders?{query}").json()["items"]
+                self.assertEqual({i["tender_id"] for i in items} & set(rows), expected)
+        self.assertEqual(self.client.get("/tenders?region=Lombardia").status_code, 422)
 
     def test_list_searches_filters_and_paginates(self):
         response = self.client.get("/tenders", params={"limit": 1})

@@ -16,6 +16,7 @@ from tender_ai.matching.engine import read_notices
 from tender_ai.matching.services import notice_deadlines
 from tender_ai.services import activity
 
+WORKS, FIRST_SERVICE = "45", "50"
 TENDER_SELECT = """
     SELECT t.tender_id, t.title, t.buyer, t.publication_date, t.notice_type,
            t.cpv_codes, t.place_of_performance, t.download_status,
@@ -79,6 +80,7 @@ def table_names(db: sqlite3.Connection) -> set[str]:
 
 
 def index_expressions(db: sqlite3.Connection) -> tuple[str, str]:
+    """Return the SQL that counts the pages and chunks of a tender. A new database has neither table yet."""
     tables = table_names(db)
     pages = (
         "(SELECT COUNT(*) FROM document_pages p WHERE p.tender_id = t.tender_id)"
@@ -103,9 +105,29 @@ def saved_deadlines(raw_path: str | None, tender_id: str) -> list[str]:
     return notice_deadlines(read_notices(str(raw_path)).get(tender_id, {}))
 
 
+def closing_time(
+    tender_id: str,
+    raw_path: str | None,
+    latest: dict[str, list[str]],
+    official: dict[str, dict[str, Any]],
+) -> tuple[str, str]:
+    """Return the last day for offers, and the same with the official time when it is known."""
+    day = (latest.get(tender_id) or saved_deadlines(raw_path, tender_id) or [""])[-1]
+    return day, official.get(tender_id, {}).get("deadline_at") or day
+
+
+def contract_kind(cpv_codes: list[str]) -> str | None:
+    """Tell works, services and supplies apart by the first two digits of the main CPV code."""
+    division = cpv_codes[0][:2] if cpv_codes else ""
+    if division == WORKS:
+        return "works"
+    return ("services" if division >= FIRST_SERVICE else "supplies") if division else None
+
+
 def summary_from_row(
     row: tuple[Any, ...], latest: dict[str, list[str]], official: dict[str, dict[str, Any]]
 ) -> TenderSummary:
+    """Turn a row of TENDER_SELECT into what a list shows. ``latest`` and ``official`` hold the notice data."""
     (
         tender_id,
         title,
@@ -129,6 +151,7 @@ def summary_from_row(
         publication_date=publication_date,
         notice_type=notice_type,
         cpv_codes=parse_list(cpv_codes),
+        kind=contract_kind(parse_list(cpv_codes)),
         place_of_performance=parse_list(place_of_performance),
         download_status=download_status,
         deadline=days[-1] if days else None,

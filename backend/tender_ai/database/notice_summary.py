@@ -16,6 +16,7 @@ def unique(field):
 
 
 def euro(value):
+    """Write an amount the Italian way: 1234.5 becomes "€ 1.234,50"."""
     try:
         text = f"{float(value):,.2f}"
     except ValueError:

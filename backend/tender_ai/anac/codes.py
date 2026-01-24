@@ -13,6 +13,7 @@ FOLDER = Path(__file__).parent
 
 @lru_cache
 def table(name, words, code):
+    """Read a table once and return {words: code}. Upper and lower case do not matter."""
     with (FOLDER / name).open(encoding="utf-8", newline="") as stream:
         found = {}
         for row in csv.DictReader(stream):

@@ -85,6 +85,7 @@ def page_sent(label, path, chosen):
 
 
 def score_tender(case, result):
+    """Compare the answers for one tender with the answer key, one row for each field."""
     rows = []
     known = tender_labels(case)
     for field in FIELDS:
@@ -134,6 +135,7 @@ def sign_test(fixed, broken):
 
 
 def totals(rows, system):
+    """Count how often a system was right, and how often it rightly found nothing."""
     stated = [row for row in rows if row["expected"] is not None]
     absent = [row for row in rows if row["expected"] is None]
     right = sum(good(row[system]) for row in stated)
@@ -204,6 +206,7 @@ def verdict(report):
 
 
 def section(rows, llm_run):
+    """Summarize one group of answer keys, as a whole and by field."""
     systems = SYSTEMS if llm_run else ("rules",)
     result = dict(
         tenders=len({row["tender_id"] for row in rows}),
@@ -219,6 +222,7 @@ def section(rows, llm_run):
 
 
 def build_report(cases, results):
+    """Put all measurements together. Keys that were never used to write rules are counted apart."""
     rows = [
         row
         for case in cases
@@ -264,6 +268,7 @@ def share(right, total):
 
 
 def markdown(report):
+    """Write the report as text for people."""
     versions = report["versions"]
     lines = [
         "# Rules, LLM and hybrid extraction",

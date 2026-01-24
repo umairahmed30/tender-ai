@@ -60,6 +60,14 @@ NOT_PRICE = re.compile(
     r"|aver eseguito|soglia comunitaria|qualificazione|fatturat[oi]|service fee",
     re.I,
 )
+# The whole value with its options, as asked by art. 14 of the Code, often spread over several lines.
+WHOLE_MAXIMUM = re.compile(
+    r"(?:importo|valore)\s+(?:complessivo|globale)\s+(?:massimo|stimato)[^.;€]{0,40}(?:\(?comprensiv[oa][^€;]{0,40}\)?)?"
+    r"[^€;]{0,120}?(?:ammonta\s+a|è\s+pari\s+a[d]?|è\s+di)\s*$",
+    re.I,
+)
+WHOLE_START = re.compile(r"(?:importo|valore)\s+(?:complessivo|globale)\s+(?:massimo|stimato)", re.I)
+NOT_WHOLE = re.compile(r"\blott[oi]\b|garanzi|fatturato|servizi analoghi|annuo|manodopera", re.I)
 RATE = re.compile(r"\d+(?:[.,]\d+)?\s*(?:%|‰|per mille|per cento|per cent)", re.I)
 CRIMINAL = re.compile(
     r"codice penale|decreto penale|condann[ae] penal|responsabilità penal|sanzioni penal|criminal", re.I
@@ -133,6 +141,14 @@ def candidates(page):
                 if re.search(r"ripetizione del servizio|facoltà di affidare", prior, re.I):
                     excerpt = prior + " " + excerpt
             yield "contract_value", amount[0], excerpt
+            total = amount[0]
+        # The label above reads two lines. The full wording of the whole value can need three.
+        start = None if total else WHOLE_START.search(line)
+        if start:
+            passage = context[start.start() :]
+            amount = MONEY.search(passage)
+            if amount and WHOLE_MAXIMUM.match(passage[: amount.start()]) and not NOT_WHOLE.search(passage):
+                yield "contract_value", amount[0], passage[: amount.end()]
         for code in cpv_codes(rows, i, page.method.endswith("ocr")):
             yield "cpv", code, line
         turnover = page.method.endswith("ocr") and OCR_TURNOVER.search(line)
@@ -360,6 +376,8 @@ def _rank_amounts(fields):
                 "estimated total value",
                 "valore stimato complessivo",
                 "valore complessivo dell",
+                "importo complessivo massimo",
+                "importo globale massimo",
             )
         ):
             item["basis"] = "overall estimate"

@@ -35,6 +35,7 @@ def load(session, url, headers, fetch):
 
 
 def rules_for(session, url, headers, fetch):
+    """Return a site's robots.txt rules. They are kept for a while, so each visit does not ask again."""
     parts = urlsplit(url)
     site = f"{parts.scheme}://{parts.netloc}"
     known = _RULES.get(site)

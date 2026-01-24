@@ -44,6 +44,7 @@ def run(command):
 
 
 def main():
+    """Find the module behind the command that was typed, and run it."""
     parser = argparse.ArgumentParser(description=__doc__, epilog="Use COMMAND --help for options.")
     parser.add_argument("command", choices=COMMANDS)
     command = parser.parse_args(sys.argv[1:2]).command

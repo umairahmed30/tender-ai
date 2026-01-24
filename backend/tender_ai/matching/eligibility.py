@@ -3,7 +3,9 @@
 import re
 from pathlib import Path
 
+from tender_ai.database.notices import rome_now
 from tender_ai.extraction.requirements import cached_requirements, describe
+from tender_ai.matching.services import valid_certificates
 
 ELIGIBILITY = re.compile(
     r"fatturato (?:globale|minimo|specifico)|iscrizione (?:nel|al) registro"
@@ -16,7 +18,7 @@ ELIGIBILITY = re.compile(
 TOC = re.compile(r"\.{4,}")
 
 
-def _stated_rules(pages, profile):
+def _stated_rules(pages, profile, today):
     """List the rules found in the documents, naming certificates missing from the profile."""
     items = [
         item
@@ -27,13 +29,16 @@ def _stated_rules(pages, profile):
     if not items:
         return None
     detail = "Check these rules: " + "; ".join(f"{item['title']} ({describe(item)})" for item in items) + "."
-    held = re.sub(r"\W", "", " ".join(profile.get("certifications", []))).upper()
+    valid, expired = valid_certificates(profile, today)
+    held = re.sub(r"\W", "", " ".join(valid)).upper()
     needed = [item["title"] for item in items if item["kind"] == "certificate"]
     missing = [name for name in needed if re.sub(r"\W", "", name).upper() not in held]
     if missing:
         detail += " Required but not in the profile: " + ", ".join(missing) + "."
-    if profile.get("certifications"):
-        detail += " Declared certifications: " + ", ".join(profile["certifications"]) + "."
+    if valid:
+        detail += " Declared certifications: " + ", ".join(valid) + "."
+    if expired:
+        detail += " Expired certifications: " + ", ".join(expired) + "."
     evidence = [
         {
             "source": item["source"],
@@ -46,7 +51,7 @@ def _stated_rules(pages, profile):
     return {"name": "eligibility", "status": "review", "detail": detail, "evidence": evidence}
 
 
-def eligibility_signal(pages, profile):
+def eligibility_signal(pages, profile, today=None):
     """Return eligibility excerpts for human review.
 
     Only the supported turnover clause has an automatic check. Other
@@ -62,7 +67,7 @@ def eligibility_signal(pages, profile):
             "evidence": [],
         }
 
-    if signal := _stated_rules(pages, profile):
+    if signal := _stated_rules(pages, profile, today or rome_now()[:10]):
         return signal
 
     evidence = []
@@ -98,6 +103,7 @@ def eligibility_signal(pages, profile):
         }
 
     detail = "Eligibility clauses found; check which requirements apply to this bidder and lot."
-    if profile.get("certifications"):
-        detail += " Declared certifications: " + ", ".join(profile["certifications"]) + "."
+    valid, _ = valid_certificates(profile, today or rome_now()[:10])
+    if valid:
+        detail += " Declared certifications: " + ", ".join(valid) + "."
     return {"name": "eligibility", "status": "review", "detail": detail, "evidence": evidence}

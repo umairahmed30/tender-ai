@@ -3,6 +3,8 @@
 import re
 from html import unescape
 
+from tender_ai.matching.records import check_certificates, check_contracts
+
 
 def validate_profile(profile):
     """Validate the profile shape early for clear error messages."""
@@ -28,6 +30,16 @@ def validate_profile(profile):
             values = profile[key]
             if not isinstance(values, list) or not all(isinstance(v, str) and v.strip() for v in values):
                 raise ValueError(f"{key} must be a list of non-empty strings.")
+    check_certificates(profile)
+    check_contracts(profile)
+
+
+def valid_certificates(profile, today):
+    """Split the declared certificates into those that are valid today and those that ran out."""
+    dates = profile.get("certificate_expiry") or {}
+    held = profile.get("certifications") or []
+    expired = [name for name in held if dates.get(name, "9999") < today]
+    return [name for name in held if name not in expired], expired
 
 
 def normalize_phrase(text):

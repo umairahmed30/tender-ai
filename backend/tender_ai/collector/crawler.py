@@ -22,6 +22,7 @@ from tempfile import NamedTemporaryFile
 from urllib.parse import quote, unquote, urldefrag, urljoin, urlsplit
 
 import requests
+from urllib3.exceptions import ProtocolError
 
 from tender_ai.collector import site_rules
 from tender_ai.collector.file_choice import PACKAGE, UNPUBLISHED, extract_selected, selection, unpublished
@@ -119,13 +120,25 @@ class Links(HTMLParser):
 _BUSY = {}
 BUSY_INTERVAL = 4
 MAX_WAIT = 120
+# A site that goes on complaining is visited more and more slowly, up to this many seconds between two requests.
+MAX_INTERVAL = 8
+_SLOWED = {}
+# Seconds to leave a site alone after it hung up.
+HUNG_UP_WAIT = 30
+# After this many visits in a row that ended so, the site is left alone like one that does not answer.
+HANG_UPS = 5
+_HUNG_UP = {}
+# Web ports. Two buyers' portals use 442 and 9191. Private addresses stay closed on every port.
+PORTS = (None, 80, 442, 443, 9191)
 # Seconds between two visits that a site asks for in its robots.txt.
 _PACE = {}
+# Some portals put the time of the upload in the address of a file. Another version gets another address.
+UPLOADED = re.compile(r"/20\d{12}-[^/]+$")
 # Hosts that did not answer. Waiting for them again for every tender would take hours.
 _SILENT = {}
 SILENT_TIME = 1800
 # One very slow site must not hold up the whole update. The next visit goes on with the other files.
-TIME_LIMIT = 900
+TIME_LIMIT = 300
 
 
 class Unreachable(requests.ConnectionError):
@@ -144,16 +157,24 @@ def _wait_seconds(response):
     return max(1, int(value)) if value.isdigit() else 30
 
 
+def _slow_down(site, wait):
+    """Leave a site alone for some seconds, and wait longer between requests from then on."""
+    _SLOWED[site] = min(MAX_INTERVAL, _SLOWED[site] * 2) if site in _SLOWED else BUSY_INTERVAL
+    _BUSY[site] = time.monotonic() + min(wait, MAX_WAIT)
+
+
 @contextmanager
 def public_get(session, url, headers):
     """GET a public URL with basic SSRF protection and manual redirects.
 
-    Only http(s), standard ports and globally routable hosts are allowed, so a
+    Only http(s), a few web ports and globally routable hosts are allowed, so a
     malicious document link cannot make the scraper read internal services.
     Redirects are followed manually up to five times. A site that reports too
     many requests gets the pause it asks for, and slower requests afterwards.
+    So does a site that hangs up without an answer.
     """
     redirects = retries = 0
+    hung_up = False
     while redirects < 5:
         parts = urlsplit(url)
         if (
@@ -161,7 +182,7 @@ def public_get(session, url, headers):
             or not parts.hostname
             or parts.username
             or parts.password
-            or parts.port not in (None, 80, 443)
+            or parts.port not in PORTS
         ):
             raise ValueError("Invalid public document URL")
         failures, last = _SILENT.get(parts.hostname, (0, 0))
@@ -173,19 +194,31 @@ def public_get(session, url, headers):
         site = provider(parts.hostname)
         if site in _BUSY:
             time.sleep(max(0, _BUSY[site] - time.monotonic()))
-            _BUSY[site] = time.monotonic() + max(BUSY_INTERVAL, _PACE.get(site, 0))
+            _BUSY[site] = time.monotonic() + max(_SLOWED.get(site, BUSY_INTERVAL), _PACE.get(site, 0))
         elif site in _PACE:
             _BUSY[site] = time.monotonic() + _PACE[site]
         try:
-            reply = session.get(url, headers=headers, timeout=(6, 18), stream=True, allow_redirects=False)
+            reply = session.get(url, headers=headers, timeout=(4, 18), stream=True, allow_redirects=False)
         except requests.ConnectTimeout as exc:
             _SILENT[parts.hostname] = (failures + 1, time.monotonic())
             raise Unreachable(f"{parts.hostname} does not answer from this computer") from exc
+        except requests.ConnectionError as exc:
+            if not (exc.args and isinstance(exc.args[0], ProtocolError)):
+                raise
+            _slow_down(site, HUNG_UP_WAIT)
+            if hung_up:
+                _HUNG_UP[parts.hostname] = _HUNG_UP.get(parts.hostname, 0) + 1
+                if _HUNG_UP[parts.hostname] >= HANG_UPS:
+                    _SILENT[parts.hostname] = (2, time.monotonic())
+                raise
+            hung_up = True
+            continue
         _SILENT.pop(parts.hostname, None)
+        _HUNG_UP.pop(parts.hostname, None)
         with reply as response:
             if response.status_code == 429:
                 wait = _wait_seconds(response)
-                _BUSY[site] = time.monotonic() + min(wait, MAX_WAIT)
+                _slow_down(site, wait)
                 if retries < 2 and wait <= MAX_WAIT:
                     retries += 1
                     continue
@@ -227,13 +260,13 @@ class BuyerDiscovery:
         # Breadth-first queue of (url, depth); depth limits how far we follow links.
         self.queue = [(url, 0)]
         self.seen = set()
-        self.listed = {}
-        self.saved_links = {}
-        self.review = []
-        self.labels = {}
-        self.filenames = {}
-        self.submissions = {}
-        self.extracted_files = {}
+        self.listed = {}  # Every file that the buyer names, with what happened to it.
+        self.saved_links = {}  # Address of each file that is saved, and where.
+        self.review = []  # What a person has to look at.
+        self.labels = {}  # The words of the link, which often say more than the file name.
+        self.filenames = {}  # The real file name, when the address has none.
+        self.submissions = {}  # Files that come from a form button instead of a link.
+        self.extracted_files = {}  # Checksums of unpacked files, so none is saved twice.
         self.stop = float("inf")
         self.inventory_key = hashlib.sha256(url.encode()).hexdigest()[:12]
 
@@ -276,6 +309,10 @@ class BuyerDiscovery:
         self._write_manifest(url)
 
     def _resolve_start(self, url):
+        """Find the page of this tender when the notice only links to a portal's start page.
+
+        Returns False when no page certainly belongs to the tender.
+        """
         source = urlsplit(url)
 
         # Some TED links point at a portal homepage, not the tender itself.
@@ -335,6 +372,7 @@ class BuyerDiscovery:
         return True
 
     def _queue_lazio(self, key):
+        """Plan the downloads from the file list of the Lazio portal."""
         try:
             files = lazio.fetch_attachments(self.session, key, self.headers)
         except (ValueError, requests.RequestException) as exc:
@@ -356,6 +394,11 @@ class BuyerDiscovery:
         return True
 
     def _fetch(self, link, depth):
+        """Open one address and yield the files it gives.
+
+        The cheapest way comes first: a saved copy that is still right, then a question to the server whether it
+        changed, and only then a download. A web page is searched for more links instead.
+        """
         # Download cache: one deterministic filename per URL plus metadata
         # used for conditional requests (ETag/Last-Modified).
         key = hashlib.sha256(link.encode()).hexdigest()[:16]
@@ -370,6 +413,19 @@ class BuyerDiscovery:
         # A matching checksum proves the cached copy is still current.
         if expected and cached.is_file() and hashlib.sha256(cached.read_bytes()).hexdigest() == expected:
             self.listed[link].update(status="saved", path=str(cached))
+            self.saved_links[link] = str(cached)
+            yield cached
+            return
+
+        if (
+            not expected
+            and link not in self.submissions
+            and cached.is_file()
+            and UPLOADED.search(urlsplit(link).path)
+        ):
+            self.report(f"Unchanged document: {link}")
+            if link in self.listed:
+                self.listed[link].update(status="saved", path=str(cached))
             self.saved_links[link] = str(cached)
             yield cached
             return
@@ -451,6 +507,7 @@ class BuyerDiscovery:
 
     @staticmethod
     def _recorded_files(meta, checksum):
+        """Return the files saved from a package, if it is still the same package."""
         try:
             info = json.loads(meta.read_text())
             files = [Path(path) for path in info["files"]]
@@ -471,6 +528,7 @@ class BuyerDiscovery:
         meta.write_text(json.dumps(info))
 
     def _save_file(self, link, dest, response, first, chunks, signed, archive):
+        """Check, download and save one file. Nothing half-finished ever gets the final name."""
         listed_file = link in self.listed
         meta = dest.with_suffix(".json")
         if (
@@ -552,6 +610,7 @@ class BuyerDiscovery:
         yield dest
 
     def _save_archive(self, tmp, link, dest, response, decision, reason):
+        """Save an Office file, which is a ZIP inside, or unpack the useful files of a real ZIP."""
         listed_file = link in self.listed
         meta = dest.with_suffix(".json")
         key = dest.stem.removeprefix("buyer-")
@@ -616,6 +675,7 @@ class BuyerDiscovery:
                 self.listed[link].pop("reason", None)
 
     def _read_page(self, link, depth, public_tab, response, first, chunks):
+        """Search a web page for documents and for links worth following."""
         # Not a file: treat it as a page and look for document links.
         if depth >= 2 or not (
             public_tab
@@ -705,6 +765,7 @@ class BuyerDiscovery:
         self._queue_links(parser, response.url, parts, public_tab, depth, link)
 
     def _queue_sintel(self, link, markup, depth):
+        """Plan the downloads of a Sintel page, where each file is a form button."""
         if not sintel.confirms_detail(markup, self.notice):
             self.report(f"Needs review: Sintel page identity mismatch at {link}")
             return
@@ -730,6 +791,7 @@ class BuyerDiscovery:
                 self.queue.append((target, depth + 1))
 
     def _queue_links(self, parser, base, parts, public_tab, depth, link):
+        """Decide for each link of a page: download it, follow it, leave it to a person or ignore it."""
         for href, label in parser.items:
             if parts.hostname == "www.polimi.it" and not urlsplit(href).path.startswith("/fileadmin/"):
                 continue
@@ -805,8 +867,9 @@ class BuyerDiscovery:
                     self.queue.append((target, depth + 1))
 
     def _write_manifest(self, url):
+        """Write down every file that the buyer lists, with what happened to it."""
         # Persist a manifest of every listed attachment and its final status.
-        # coverage.py and brief_tenders.py read this later.
+        # services/coverage.py reads it later.
         if self.listed:
             self.folder.mkdir(parents=True, exist_ok=True)
             entries = list(self.listed.values())

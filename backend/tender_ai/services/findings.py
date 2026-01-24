@@ -7,7 +7,9 @@ from tender_ai.collector.file_choice import readable_name
 from tender_ai.database.notices import details
 from tender_ai.database.pages import create_pages, read_pages
 from tender_ai.documents.document_kind import document_labels
-from tender_ai.extraction.key_facts import compare, load_facts
+from tender_ai.extraction.award import find_award
+from tender_ai.extraction.key_facts import buyer_pages, compare, load_facts
+from tender_ai.extraction.lots import find_lots, unclear
 from tender_ai.extraction.requirements import cached_requirements, describe
 from tender_ai.services.checks import checks, item_key
 
@@ -15,7 +17,8 @@ from tender_ai.services.checks import checks, item_key
 CONFLICTS = ("different", "earlier")
 
 
-def _place(answer, labels):
+def place_of(answer, labels):
+    """Say where a value stands: the kind of document, its file, the page and the words."""
     source = answer["source"]
     return dict(
         source=labels.get(source) or readable_name(source),
@@ -51,35 +54,68 @@ def findings(db, tender_id, official=None):
     ):
         answer = fact.pop("answer")
         entry = dict(
-            kind=fact.pop("field"), **fact, detail=answer["value"] if answer else "", key="", check=None
+            kind=fact.pop("field"),
+            others=[dict(value=other["value"], **place_of(other, labels)) for other in fact.pop("others")],
+            **fact,
+            detail=answer["value"] if answer else "",
+            key="",
+            check=None,
         )
         if answer:
-            entry |= _place(answer, labels)
+            entry |= place_of(answer, labels)
             # A new official date also needs a new look, although the document is the same.
             entry["key"] = item_key(entry["kind"], f"{entry['detail']}|{fact['official']}", answer["quote"])
             entry["check"] = decided.get(entry["key"])
         facts.append(entry)
 
-    rules = []
-    for item in cached_requirements(pages):
-        entry = dict(kind=item["kind"], title=item["title"], detail=describe(item), **_place(item, labels))
+    def rule(item, detail):
+        entry = dict(kind=item["kind"], title=item["title"], detail=detail, **place_of(item, labels))
         entry["key"] = item_key(entry["kind"], entry["detail"], entry["excerpt"])
         entry["check"] = decided.get(entry["key"])
-        rules.append(entry)
+        return entry
 
-    current = {entry["key"] for entry in (*facts, *rules)}
+    rules = [rule(item, describe(item)) for item in cached_requirements(pages)]
+    own = buyer_pages(pages)
+    award = [{**rule(item, item["detail"]), "unclear": item["unclear"]} for item in find_award(own)]
+    current = {entry["key"] for entry in (*facts, *rules, *award)}
     return dict(
         pages=pages,
         labels=labels,
         facts=facts,
         rules=rules,
+        award=award,
+        lots=_lots(find_lots(own), labels),
         outdated=[check for key, check in decided.items() if key not in current],
     )
 
 
+def _lots(found, labels):
+    """Give each amount and deadline of a lot the name of its document."""
+
+    def places(entries):
+        return [
+            dict(name=entry["name"], value=entry["value"], **place_of(entry, labels)) for entry in entries
+        ]
+
+    return [
+        dict(
+            lot=lot["lot"],
+            cig=lot["cig"],
+            amounts=places(lot["amounts"]),
+            deadlines=places(lot["deadlines"]),
+            unclear=unclear(lot["amounts"]) or unclear(lot["deadlines"]),
+        )
+        for lot in found
+    ]
+
+
+def _checkable(found):
+    return (*found["facts"], *found["rules"], *found["award"])
+
+
 def find(found, key):
     """Return one finding by its key, or None."""
-    return next((entry for entry in (*found["facts"], *found["rules"]) if key and entry["key"] == key), None)
+    return next((entry for entry in _checkable(found) if key and entry["key"] == key), None)
 
 
 def is_conflict(entry):
@@ -90,7 +126,7 @@ def is_conflict(entry):
 
 def progress(found):
     """Count what is checked. The same finding can stand in two files and then counts once."""
-    entries = {entry["key"]: entry for entry in (*found["facts"], *found["rules"]) if entry["key"]}
+    entries = {entry["key"]: entry for entry in _checkable(found) if entry["key"]}
     return dict(
         total=len(entries),
         checked=sum(bool(entry["check"]) for entry in entries.values()),

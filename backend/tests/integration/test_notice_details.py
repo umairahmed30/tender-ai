@@ -27,7 +27,7 @@ from tender_ai.database.notices import (
 from tender_ai.documents.document_text import extract_pages
 from tender_ai.extraction.extract import extract
 from tender_ai.services import daily_update
-from tender_ai.ted import fetch_notices, notice_details
+from tender_ai.ted import client, fetch_notices, notice_details
 
 
 def notice(number, published, day, clock="12:00:00", procedure="p1", **extra):
@@ -101,6 +101,62 @@ class NoticeDetailsTests(unittest.TestCase):
         reply.status_code = 200
         reply._content = __import__("json").dumps({"notices": found}).encode()
         return reply
+
+    def test_a_short_ted_problem_does_not_stop_the_check(self):
+        broken = requests.Response()
+        broken.status_code = 502
+        good = self.ted("", {"query": '"100-2026"'})
+        with patch("requests.post", side_effect=[broken, requests.ConnectionError(), good]) as post:
+            self.assertIs(client.post_search({"query": "x"}), good)
+        self.assertEqual(post.call_count, 3)
+        with patch("requests.post", return_value=broken) as post, self.assertRaises(requests.HTTPError):
+            client.post_search({"query": "x"})
+        self.assertEqual(post.call_count, 4)  # Then the update reports it and goes on.
+
+    def test_a_search_that_ted_rejects_is_not_repeated(self):
+        rejected = requests.Response()
+        rejected.status_code, rejected._content = 400, b"bad query"
+        with patch("requests.post", return_value=rejected) as post, self.assertRaises(ValueError):
+            client.post_search({"query": "x"})
+        self.assertEqual(post.call_count, 1)
+
+    def test_an_update_soon_after_another_asks_only_for_what_is_missing(self):
+        seen = []
+        with database(initialize=True) as db:
+            notice_details.update(db, progress=lambda done, total: seen.append((done, total)))
+            self.assertEqual(notice_details.recently_updated(db), {"100-2026"})
+        self.assertEqual(seen, [(0, 2), (1, 2)])
+        with (
+            patch.object(daily_update, "rome_now", return_value="2026-12-20 10:00"),
+            patch.object(daily_update, "update", return_value={"moved": []}) as update,
+        ):
+            daily_update.refresh_notices()
+            self.assertEqual(update.call_args.args[1], [])
+            with database() as db:
+                db.execute("UPDATE notice_details SET updated_at = '2026-01-01T00:00:00+00:00'")
+            daily_update.refresh_notices()
+            self.assertEqual(update.call_args.args[1], ["100-2026"])
+        # A tender that closed long ago is not followed any more.
+        with (
+            patch.object(daily_update, "rome_now", return_value="2027-03-01 10:00"),
+            patch.object(daily_update, "update", return_value={"moved": []}) as update,
+        ):
+            daily_update.refresh_notices()
+            self.assertEqual(update.call_args.args[1], [])
+
+    def test_a_search_that_is_too_long_is_sent_in_halves(self):
+        sent = []
+
+        def search(query):
+            sent.append(query.count('"') // 2)
+            if sent[-1] > 2:
+                raise ValueError("too long")
+            return [{"q": query}]
+
+        with patch.object(notice_details, "search", side_effect=search):
+            found = list(notice_details.search_all("publication-number", ["1", "2", "3", "4", "5"]))
+        self.assertEqual(sent, [5, 2, 3, 1, 2])
+        self.assertEqual(len(found), 3)
 
     def update(self):
         with database(initialize=True) as db:

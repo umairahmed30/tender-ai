@@ -18,7 +18,7 @@ def create_bids(db):
         deadline TEXT, new_documents INTEGER NOT NULL DEFAULT 0)""")
 
 
-def _deadline(official, latest, tender_id):
+def deadline_of(official, latest, tender_id):
     facts = official.get(tender_id) or {}
     return facts.get("deadline_at") or (latest.get(tender_id) or [None])[-1]
 
@@ -37,7 +37,7 @@ def tracked(db):
     for tid, status, notes, started_at, updated_at, seen, new_documents in rows:
         # Changes only matter while the bid is still running.
         running = status in OPEN
-        moved = running and deadline_moved(seen, _deadline(official, latest, tid))
+        moved = running and deadline_moved(seen, deadline_of(official, latest, tid))
         found[tid] = dict(
             status=status,
             notes=notes,
@@ -86,7 +86,7 @@ def save_bid(db, tender_id, status=None, notes=None):
 def confirm(db, tender_id):
     """Remember that the person has seen the current deadline and documents."""
     create_bids(db)
-    current = _deadline(details(db), latest_deadlines(db), tender_id)
+    current = deadline_of(details(db), latest_deadlines(db), tender_id)
     changed = db.execute(
         "UPDATE bids SET deadline=COALESCE(?, deadline), new_documents=0 WHERE tender_id=?",
         (current, tender_id),
@@ -113,7 +113,7 @@ def note_documents(db, documents):
         official, latest = details(db), latest_deadlines(db)
         db.executemany(
             "UPDATE bids SET deadline=? WHERE tender_id=?",
-            [(_deadline(official, latest, tid), tid) for (tid,) in waiting],
+            [(deadline_of(official, latest, tid), tid) for (tid,) in waiting],
         )
     db.executemany("UPDATE bids SET new_documents=1 WHERE tender_id=?", [(tid,) for tid in changed])
     return changed

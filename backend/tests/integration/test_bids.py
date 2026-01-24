@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from tender_ai.database.connection import database
 from tender_ai.database.notices import rome_now
-from tender_ai.services import daily_update
+from tender_ai.services import daily_update, tasks
 from tests.integration import test_companies
 
 day, profile = test_companies.day, test_companies.profile
@@ -63,7 +63,10 @@ class BidTests(unittest.TestCase):
         self.assertEqual((bid["moved_from"], bid["new_documents"]), (day(20), True))
         # Writing a note does not hide a change.
         self.save(notes="x")
-        self.assertEqual(self.client.get("/unread").json(), {"companies": 0, "bids": 1})
+        self.assertEqual(
+            self.client.get("/unread").json(),
+            {"companies": 0, "bids": 1, "reminders": 0, "late_tasks": 0, "running": False},
+        )
         self.assertEqual(self.client.post("/bids/1-2026/seen", json={}).status_code, 204)
         bid = self.bid()
         self.assertEqual((bid["moved_from"], bid["new_documents"]), (None, False))
@@ -96,6 +99,123 @@ class BidTests(unittest.TestCase):
         self.assertEqual(daily_update.due(rows), rows)
         self.save(status="won")
         self.assertEqual(daily_update.due(rows), [])
+
+    def test_tasks_have_a_status_notes_and_alerts(self):
+        self.save()
+        url = "/bids/1-2026/tasks"
+        dates = {"Late": -1, "Soon": 2, "Later": 9, "Too late": 60}
+        items = [{"title": title, "due": day(days)[:10]} for title, days in dates.items()]
+        self.client.post(url, json={"tasks": [*items, {"title": "Some day"}]})
+        found = self.client.get("/tasks").json()
+        self.assertEqual(
+            [(task["title"], task["alert"]) for task in found],
+            [
+                ("Late", "late"),
+                ("Soon", "soon"),
+                ("Later", None),
+                ("Too late", "after_deadline"),
+                ("Some day", None),
+            ],
+        )
+        self.assertEqual((found[0]["status"], found[0]["tender_id"]), ("todo", "1-2026"))
+        self.assertEqual(self.client.get("/unread").json()["late_tasks"], 1)
+
+        def change(**body):
+            return self.client.put(f"{url}/{found[0]['id']}", json=body).status_code
+
+        def task():
+            tasks = self.client.get("/tenders/1-2026").json()["tasks"]
+            return next(item for item in tasks if item["id"] == found[0]["id"])
+
+        self.assertEqual(change(status="waiting", notes=" Bank will call "), 204)
+        self.assertEqual((task()["status"], task()["notes"]), ("waiting", "Bank will call"))
+        self.assertEqual((change(status="lost"), change(notes="x" * 2001)), (422, 422))
+        # The tick box and the status say the same.
+        self.assertEqual(change(status="done"), 204)
+        self.assertTrue(task()["done_at"])
+        self.assertEqual(self.client.get("/unread").json()["late_tasks"], 0)
+        self.assertEqual(change(done=False), 204)
+        self.assertEqual((task()["status"], task()["done_at"]), ("todo", None))
+        self.save(status="lost")
+        self.assertEqual(self.client.get("/tasks").json(), [])
+
+    def test_a_checklist_from_before_gets_the_new_columns(self):
+        with database(initialize=True) as db:
+            db.execute("DROP TABLE IF EXISTS bid_tasks")
+            db.execute("""CREATE TABLE bid_tasks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, tender_id TEXT NOT NULL, key TEXT NOT NULL DEFAULT '',
+                title TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', person TEXT NOT NULL DEFAULT '',
+                due TEXT, done_at TEXT, done_by TEXT NOT NULL DEFAULT '')""")
+            db.execute("INSERT INTO bid_tasks (tender_id, title) VALUES ('1-2026', 'Old')")
+            db.execute(
+                "INSERT INTO bid_tasks (tender_id, title, done_at) VALUES ('1-2026', 'Done', '2026-01-01')"
+            )
+        self.save()
+        tasks = self.client.get("/tenders/1-2026").json()["tasks"]
+        self.assertEqual(
+            [(t["title"], t["status"], t["notes"]) for t in tasks],
+            [("Old", "todo", ""), ("Done", "done", "")],
+        )
+
+    def test_the_checklist_of_a_bid(self):
+        def add(*items):
+            return self.client.post("/bids/1-2026/tasks", json={"tasks": list(items)})
+
+        self.assertEqual(add({"title": "x"}).status_code, 404)  # Follow it first.
+        self.save()
+        tender = self.client.get("/tenders/1-2026").json()
+        self.assertEqual(tender["tasks"], [])
+        steps = tender["suggested_tasks"]
+        self.assertIn("step:dgue", [item["key"] for item in steps])
+        self.assertEqual(add(*steps[:2]).status_code, 204)
+        late = day(-1)[:10]
+        self.assertEqual(add({"title": " Call  Marco ", "person": "Sara", "due": late}).status_code, 204)
+        tender = self.client.get("/tenders/1-2026").json()
+        self.assertEqual(len(tender["suggested_tasks"]), len(steps) - 2)
+        first = tender["tasks"][0]  # The one with a date.
+        self.assertEqual((first["title"], first["person"], first["due"]), ("Call Marco", "Sara", late))
+        self.assertEqual(self.client.get("/today").json()["tasks"], 1)
+        self.assertEqual(
+            self.client.get("/bids").json()[0]["tasks"], {"total": 3, "done": 0, "next_due": late}
+        )
+
+        url = f"/bids/1-2026/tasks/{first['id']}"
+        self.assertEqual(
+            self.client.put(url, json={"done": True}, headers={"X-Person": "Ali"}).status_code, 204
+        )
+        done = self.client.get("/tenders/1-2026").json()["tasks"][0]  # It keeps its place.
+        self.assertEqual((done["id"], done["done_by"], done["due"]), (first["id"], "Ali", late))
+        self.assertEqual(self.client.get("/today").json()["tasks"], 0)
+        self.client.put(url, json={"done": False, "due": None, "person": ""})
+        task = next(t for t in self.client.get("/tenders/1-2026").json()["tasks"] if t["id"] == first["id"])
+        self.assertEqual(
+            (task["done_at"], task["done_by"], task["due"], task["person"]), (None, "", None, "")
+        )
+
+        self.assertEqual(self.client.put(url, json={"title": "  "}).status_code, 422)
+        self.assertEqual(self.client.put(url, json={"due": "2027-02-31"}).status_code, 422)
+        self.assertEqual(
+            self.client.put(url.replace("1-2026", "9-2026"), json={"done": True}).status_code, 404
+        )
+        self.assertEqual(self.client.delete(url).status_code, 204)
+        self.assertEqual(self.client.delete(url).status_code, 404)
+        actions = [entry["action"] for entry in self.client.get("/tenders/1-2026").json()["activity"]]
+        self.assertEqual(actions[:3], ["Removed a task", "Opened a task again", "Finished a task"])
+        self.client.delete("/bids/1-2026")
+        self.save()
+        self.assertEqual(self.client.get("/tenders/1-2026").json()["tasks"], [])
+
+    def test_requirements_become_tasks(self):
+        rules = [
+            {"kind": "certificate", "title": "ISO 9001", "detail": "Required", "key": "a"},
+            {"kind": "certificate", "title": "ISO 9001", "detail": "Required", "key": "b"},
+            {"kind": "turnover", "title": "No financial minimum required", "detail": "", "key": "c"},
+            {"kind": "penalty", "title": "Penalty", "detail": "1%", "key": "d"},
+        ]
+        found = tasks.suggestions(rules, ["2%"], [{"key": "step:dgue"}])
+        self.assertEqual([item["key"] for item in found][:3], ["a", "step:guarantee", "step:portal"])
+        self.assertEqual(found[0]["title"], "Get the certificate ISO 9001")
+        self.assertNotIn("step:dgue", [item["key"] for item in found])
 
     def test_bad_requests_are_refused(self):
         self.assertEqual(self.save("9-2026").status_code, 404)

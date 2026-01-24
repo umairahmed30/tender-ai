@@ -20,7 +20,18 @@ from fastapi.responses import JSONResponse
 
 from tender_ai.api.common import Database, table_names
 from tender_ai.api.models import HealthResponse
-from tender_ai.api.routes import bids, checks, companies, documents, labels, tenders, updates
+from tender_ai.api.routes import (
+    bids,
+    checks,
+    companies,
+    documents,
+    labels,
+    market,
+    searches,
+    tenders,
+    today,
+    updates,
+)
 from tender_ai.database.notices import repeated
 
 logger = logging.getLogger(__name__)
@@ -106,7 +117,7 @@ def create_app() -> FastAPI:
             version=API_VERSION,
         )
 
-    for part in (tenders, documents, checks, bids, companies, updates, labels):
+    for part in (tenders, searches, documents, checks, bids, companies, market, today, updates, labels):
         app.include_router(part.router, dependencies=[Depends(require_api_key)])
     return app
 

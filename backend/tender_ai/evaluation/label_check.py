@@ -136,6 +136,7 @@ def _numbers(field, label):
 
 
 def _has_value(field, label, text):
+    """Say if the value of a label stands in a text, however it is written."""
     if not label:
         return False
     if field == "cpv":

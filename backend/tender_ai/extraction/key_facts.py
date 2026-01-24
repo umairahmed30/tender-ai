@@ -26,8 +26,11 @@ TITLES = {
 KEEP = 12
 # Documents name many amounts. Only this wording means the value of the whole tender.
 _WHOLE_VALUE = re.compile(
-    r"valore (?:globale |complessivo |totale )?(?:stimato|dell.appalto|della concessione)", re.I
+    r"valore (?:globale |complessivo |totale )?(?:stimato|dell.appalto|della concessione)"
+    r"|importo (?:complessivo|globale) massimo",
+    re.I,
 )
+_ONE_LOT = re.compile(r"\b(?:del|per il|ciascun|singolo) lotto\b|\blotto\s+(?:n\.?\s*)?\d", re.I)
 # Notices and documents round differently, by a few cents or euros.
 _ROUNDING = Decimal("0.001")
 _CODE = (Path(__file__), *(Path(module.__file__) for module in (extractor, deadlines, tables)))
@@ -132,8 +135,21 @@ def _deadline(answers, official, history, published):
     return ("different", answers[0]) if answers else ("missing", None)
 
 
+def _whole(answers):
+    """Keep the amounts that are named as the value of the whole tender, not of one lot."""
+    return [a for a in answers if _WHOLE_VALUE.search(a["quote"]) and not _ONE_LOT.search(a["quote"])]
+
+
+def other_values(answers, answer):
+    """Return other amounts that the documents also call the value of the whole tender."""
+    if not answer:
+        return []
+    chosen = Decimal(answer["value"])
+    return [a for a in _whole(answers) if abs(Decimal(a["value"]) - chosen) > chosen * _ROUNDING]
+
+
 def _value(answers, official):
-    whole = [answer for answer in answers if _WHOLE_VALUE.search(answer["quote"])]
+    whole = _whole(answers)
     if not official:
         return ("documents_only", whole[0]) if whole else ("missing", None)
     amount = Decimal(str(official))
@@ -170,6 +186,13 @@ def compare(answers, *, deadline=None, history=(), published=None, value=None, c
         "cpv": (_cpv(answers.get("cpv", []), list(cpv)), cpv[0] if cpv else None),
     }
     return [
-        dict(field=field, title=TITLES[field], state=state, official=official, answer=answer)
+        dict(
+            field=field,
+            title=TITLES[field],
+            state=state,
+            official=official,
+            answer=answer,
+            others=other_values(answers.get(field, []), answer) if field == "contract_value" else [],
+        )
         for field, ((state, answer), official) in found.items()
     ]

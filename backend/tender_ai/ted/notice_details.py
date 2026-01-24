@@ -12,9 +12,6 @@ import logging
 import time
 from datetime import date, datetime, timedelta, timezone
 
-import requests
-
-from tender_ai.core.config import TED_SEARCH_URL
 from tender_ai.database.connection import database
 from tender_ai.database.notice_summary import save_summary, unique
 from tender_ai.database.notices import (
@@ -26,6 +23,7 @@ from tender_ai.database.notices import (
     saved_history,
     title_key,
 )
+from tender_ai.ted.client import post_search
 from tender_ai.ted.fetch_notices import ingest_ted
 
 logger = logging.getLogger(__name__)
@@ -71,6 +69,12 @@ FIELDS = [
 ]
 
 
+# How many tenders one search asks for. A page holds 100 results, so this usually needs one request.
+BATCH = 90
+# An update that follows soon after another does not ask for the same data again.
+FRESH_HOURS = 3
+
+
 def history(versions):
     """List the deadline in each published version, oldest first, without repeats."""
     steps = []
@@ -99,11 +103,7 @@ def search(query):
             "limit": 100,
             "page": page,
         }
-        response = requests.post(TED_SEARCH_URL, json=body, timeout=60)
-        if response.status_code == 400:
-            raise ValueError(f"TED rejected the search: {response.text[:200]}")
-        response.raise_for_status()
-        notices = response.json().get("notices", [])
+        notices = post_search(body).json().get("notices", [])
         found.extend(notices)
         time.sleep(1.5)
         if len(notices) < 100:
@@ -115,12 +115,23 @@ def quoted(items):
     return " ".join(json.dumps(item) for item in items)
 
 
-def batches(items, size=30):
-    for start in range(0, len(items), size):
-        yield items[start : start + size]
+def search_all(field, items, progress=None):
+    """Search for many values. TED may reject a very long search, and then it is sent in two halves."""
+    waiting = [items[start : start + BATCH] for start in range(0, len(items), BATCH)]
+    while waiting:
+        if progress:
+            progress(len(items) - sum(map(len, waiting)))
+        batch = waiting.pop(0)
+        try:
+            yield from search(f"{field} IN ({quoted(batch)})")
+        except ValueError:
+            if len(batch) == 1:
+                raise
+            half = len(batch) // 2
+            waiting[:0] = [batch[:half], batch[half:]]
 
 
-def update(db, tender_ids=None):
+def update(db, tender_ids=None, progress=None):
     """Refresh TED data. Return the IDs updated, missing and with a moved deadline."""
     create_table(db)
     if tender_ids is None:
@@ -129,16 +140,20 @@ def update(db, tender_ids=None):
             for row in db.execute("SELECT tender_id FROM tenders WHERE source != 'anac' ORDER BY tender_id")
         ]
     procedures, single = {}, {}
-    for batch in batches(tender_ids):
-        for notice in search(f"publication-number IN ({quoted(batch)})"):
-            tid = notice["publication-number"]
-            single[tid] = notice
-            if notice.get("procedure-identifier"):
-                procedures[tid] = notice["procedure-identifier"]
+    # Every tender is asked for twice: its own notice, and all notices of its procedure.
+    show = progress or (lambda *_step: None)
+    both = 2 * len(tender_ids)
+    for notice in search_all("publication-number", tender_ids, lambda done: show(done, both)):
+        tid = notice["publication-number"]
+        single[tid] = notice
+        if notice.get("procedure-identifier"):
+            procedures[tid] = notice["procedure-identifier"]
     versions = {}
-    for batch in batches(sorted(set(procedures.values()))):
-        for notice in search(f"procedure-identifier IN ({quoted(batch)})"):
-            versions.setdefault(notice.get("procedure-identifier"), []).append(notice)
+    asked = sorted(set(procedures.values()))
+    for notice in search_all(
+        "procedure-identifier", asked, lambda done: show(both - len(asked) + done, both)
+    ):
+        versions.setdefault(notice.get("procedure-identifier"), []).append(notice)
 
     result = dict(updated=[], missing=[], moved=[], written=0)
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -173,7 +188,15 @@ def update(db, tender_ids=None):
     return result
 
 
-def add_notices(count):
+def recently_updated(db):
+    """Return the tenders whose TED data is only a few hours old."""
+    since = (datetime.now(timezone.utc) - timedelta(hours=FRESH_HOURS)).isoformat(timespec="seconds")
+    return {
+        row[0] for row in db.execute("SELECT tender_id FROM notice_details WHERE updated_at > ?", (since,))
+    }
+
+
+def add_notices(count, progress=None):
     """Save recent notices, keeping only the newest version of each procedure."""
     with database(initialize=True) as db:
         create_table(db)
@@ -186,7 +209,8 @@ def add_notices(count):
             )
         ]
         if unknown:
-            update(db, unknown)
+            logger.info("Getting the TED details of %s tenders", len(unknown))
+            update(db, unknown, progress)
         seen = {
             (row[0], title_key(json.loads(row[1])))
             for row in db.execute("SELECT procedure_id, notice FROM notice_details")
@@ -207,7 +231,7 @@ def add_notices(count):
         f"AND publication-date >= {today - timedelta(days=PUBLISHED):%Y%m%d} "
         f"AND deadline-receipt-tender-date-lot >= {today:%Y%m%d} SORT BY publication-number DESC"
     )
-    new = ingest_ted(query, max_pages=100, limit=100, target=count, accept=accept)
+    new = ingest_ted(query, max_pages=100, limit=100, target=count, accept=accept, progress=progress)
     with database() as db:
         # `collect --pending-only` then visits their buyers.
         db.executemany(

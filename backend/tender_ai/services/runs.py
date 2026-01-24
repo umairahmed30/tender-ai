@@ -50,6 +50,7 @@ def start():
     """Start an update as a separate process, so it survives an API restart."""
     if running():
         return False
+    note("An update was started from the app.")
     with LOG.open("ab") as log:
         subprocess.Popen(
             [sys.executable, str(BACKEND_DIR / "tender.py"), "refresh"],
@@ -70,7 +71,8 @@ def start():
 def stop():
     """End the running update. Finished visits are saved, so the next update goes on from there."""
     # A running update writes its own process number, see show().
-    process = (progress() or {}).get("pid") if running() else None
+    step = progress() or {}
+    process = step.get("pid") if running() else None
     if not process:
         return False
     try:
@@ -81,7 +83,18 @@ def stop():
         if not running():
             break
         time.sleep(0.2)
+    note(f"The update was stopped from the app during step {step['number']}: {step['name']}.")
+    _write(step | {"by_hand": True})
     return True
+
+
+def note(text):
+    """Add a line with the time to the log, so that it tells why an update began or ended."""
+    try:
+        with LOG.open("a", encoding="utf-8") as log:
+            log.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {text}\n")
+    except OSError as exc:
+        logger.warning("Could not write to the log: %s", exc)
 
 
 def _progress_file():
@@ -90,8 +103,11 @@ def _progress_file():
 
 def show(name, number, steps, done=None, total=None):
     """Tell the web page which step is running and, where known, how far it is."""
-    file = _progress_file()
-    text = json.dumps(dict(name=name, number=number, steps=steps, done=done, total=total, pid=os.getpid()))
+    _write(dict(name=name, number=number, steps=steps, done=done, total=total, pid=os.getpid()))
+
+
+def _write(step):
+    file, text = _progress_file(), json.dumps(step)
     try:
         # Replacing the file in one go means that nobody reads half of it.
         new = file.with_suffix(".new")
@@ -109,8 +125,35 @@ def progress():
         return None
 
 
+def cut_off():
+    """Return the step where the last update ended by itself, or None when it finished or a person stopped it."""
+    step = progress()
+    return step if step and not step.get("by_hand") else None
+
+
 def forget_progress():
     _progress_file().unlink(missing_ok=True)
+    _reading_file().unlink(missing_ok=True)
+
+
+def _reading_file():
+    return LOCK.with_name("refresh-reading.json")
+
+
+def note_reading(tender_ids):
+    """Remember whose documents are open now."""
+    try:
+        _reading_file().write_text(json.dumps(sorted(tender_ids)), encoding="utf-8")
+    except OSError as exc:
+        logger.warning("Could not save what is being read: %s", exc)
+
+
+def was_reading():
+    """Return the tenders whose documents were open when the last update ended by itself."""
+    try:
+        return json.loads(_reading_file().read_text(encoding="utf-8")) if cut_off() else []
+    except (OSError, ValueError):
+        return []
 
 
 def create_table(db):
