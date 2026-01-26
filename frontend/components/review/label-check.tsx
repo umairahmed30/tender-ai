@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
+import { rich, useT } from "#i18n";
 import { PagePicture } from "@/components/review/page-picture";
 import { describeLabel, FIELDS, type Form, FORMS, labelAddress, readAnswer } from "@/lib/labels";
 import { call } from "@/lib/post";
@@ -16,7 +17,9 @@ const ANSWERED: Record<LabelResult, string> = {
   unsure: "You were not sure",
 };
 
+/** Confirm or correct one answer of the answer key. */
 export function LabelCheck({ label }: { label: LabelQuestion }) {
+  const t = useT();
   const router = useRouter();
   const field = FIELDS[label.field]!;
   const [shown, setShown] = useState(0);
@@ -53,8 +56,8 @@ export function LabelCheck({ label }: { label: LabelQuestion }) {
     event.preventDefault();
     if (form === "absent") return answer("corrected");
     const value = readAnswer(form, text);
-    if (value === null) return setError(`Write it like this: ${FORMS[form].example}`);
-    if (!/^[1-9]\d{0,3}$/.test(page.trim())) return setError("Enter the page number where it is written.");
+    if (value === null) return setError(t("Write it like this: {0}", t(FORMS[form].example ?? "")));
+    if (!/^[1-9]\d{0,3}$/.test(page.trim())) return setError(t("Enter the page number where it is written."));
     answer("corrected", value, Number(page));
   }
 
@@ -74,9 +77,9 @@ export function LabelCheck({ label }: { label: LabelQuestion }) {
     <div className="label-layout">
       <section className="panel label-question">
         <p className="muted small">
-          Question {label.number} of {label.total}, {label.checked} answered
+          {t("Question {0} of {1}, {2} answered", label.number, label.total, label.checked)}
         </p>
-        <h1>{field.question}</h1>
+        <h1>{t(field.question)}</h1>
         <p className="label-tender">
           <Link href={`/tenders/${encodeURIComponent(label.tender_id)}`} target="_blank" lang="it">
             {splitTitle(label.title, label.buyer).name}
@@ -85,37 +88,37 @@ export function LabelCheck({ label }: { label: LabelQuestion }) {
         </p>
 
         <div className="label-draft">
-          <span className="muted small">{corrected ? "Your answer" : "The draft says"}</span>
-          <strong>{describeLabel(label.field, label.value)}</strong>
-          {label.page && <span>Page {label.page}</span>}
+          <span className="muted small">{corrected ? t("Your answer") : t("The draft says")}</span>
+          <strong>{describeLabel(t, label.field, label.value)}</strong>
+          {label.page && <span>{t("Page {0}", label.page)}</span>}
           {label.quote && !corrected && <q lang="it">{label.quote}</q>}
-          {label.quote_en && !corrected && (
+          {label.quote_en && !corrected && t.lang === "en" && (
             <span className="label-english">
-              <span className="muted small">In English</span> {label.quote_en}
+              <span className="muted small">{t("In English")}</span> {label.quote_en}
             </span>
           )}
           {corrected && (
             <span className="muted small">
-              The draft said: {describeLabel(label.field, label.check?.draft?.[0] ?? null)}
+              {t("The draft said: {0}", describeLabel(t, label.field, label.check?.draft?.[0] ?? null))}
             </span>
           )}
         </div>
         {label.unclear && !label.check && (
           <p className="notice warn">
-            <strong>Ask an Italian speaker.</strong> {label.unclear}.
+            <strong>{t("Ask an Italian speaker.")}</strong> {label.unclear}.
           </p>
         )}
-        {label.check && <p className="hint">{ANSWERED[label.check.result]}. You can answer again.</p>}
+        {label.check && <p className="hint">{t("{0}. You can answer again.", t(ANSWERED[label.check.result]))}</p>}
         {label.value === null && !label.check && (
-          <p className="hint">Look through the pages on the right. If none of them gives a rule, press “Correct”.</p>
+          <p className="hint">
+            {t("Look through the pages on the right. If none of them gives a rule, press “Correct”.")}
+          </p>
         )}
-        <p className="hint">
-          Look for: <span lang="it">{field.words}</span>
-        </p>
-        {field.hint && <p className="hint">{field.hint}</p>}
+        <p className="hint">{rich(t, "Look for: {0}", <span lang="it">{field.words}</span>)}</p>
+        {field.hint && <p className="hint">{t(field.hint)}</p>}
         {label.notes && (
           <details>
-            <summary>Notes on this tender</summary>
+            <summary>{t("Notes on this tender")}</summary>
             <p className="hint">{label.notes}</p>
           </details>
         )}
@@ -123,20 +126,20 @@ export function LabelCheck({ label }: { label: LabelQuestion }) {
         {fixing ? (
           <form className="label-fix" onSubmit={correct}>
             <label className="field-label" htmlFor="fix-form">
-              What does the document say?
+              {t("What does the document say?")}
             </label>
             <select id="fix-form" value={form} onChange={(event) => setForm(event.target.value as Form)}>
               {field.forms.map((key) => (
                 <option key={key} value={key}>
-                  {FORMS[key].name}
+                  {t(FORMS[key].name)}
                 </option>
               ))}
             </select>
             {needsText && (
               <input
                 type="text"
-                aria-label={FORMS[form].name}
-                placeholder={`e.g. ${FORMS[form].example}`}
+                aria-label={t(FORMS[form].name)}
+                placeholder={t("e.g. {0}", t(t(FORMS[form].example ?? "")))}
                 autoComplete="off"
                 autoFocus
                 value={text}
@@ -145,7 +148,7 @@ export function LabelCheck({ label }: { label: LabelQuestion }) {
             )}
             {needsPage && (
               <div className="amount-row">
-                <label htmlFor="fix-page">Page</label>
+                <label htmlFor="fix-page">{t("Page")}</label>
                 <input
                   id="fix-page"
                   type="text"
@@ -158,23 +161,23 @@ export function LabelCheck({ label }: { label: LabelQuestion }) {
             )}
             <div className="button-row">
               <button type="submit" className="button primary" disabled={busy}>
-                Save my answer
+                {t("Save my answer")}
               </button>
               <button type="button" className="button" onClick={() => setFixing(false)}>
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           </form>
         ) : (
           <div className="label-answers">
             <button type="button" className="button primary" disabled={busy} onClick={() => answer("correct")}>
-              {corrected ? "The draft was right" : "Correct"} <kbd>1</kbd>
+              {corrected ? t("The draft was right") : t("Correct")} <kbd>1</kbd>
             </button>
             <button type="button" className="button" disabled={busy} onClick={() => setFixing(true)}>
-              Wrong <kbd>2</kbd>
+              {rich(t, "Wrong {0}", <kbd>2</kbd>)}
             </button>
             <button type="button" className="button" disabled={busy} onClick={() => answer("unsure")}>
-              Not sure <kbd>3</kbd>
+              {rich(t, "Not sure {0}", <kbd>3</kbd>)}
             </button>
           </div>
         )}
@@ -184,15 +187,15 @@ export function LabelCheck({ label }: { label: LabelQuestion }) {
           </p>
         )}
         <nav className="label-nav">
-          {label.previous && <Link href={labelAddress(label.previous)}>← Previous</Link>}
-          <Link href="/labels">All labels</Link>
+          {label.previous && <Link href={labelAddress(label.previous)}>{t("← Previous")}</Link>}
+          <Link href="/labels">{t("All labels")}</Link>
         </nav>
       </section>
 
       <section className="label-pages">
         {place ? (
           <>
-            <div className="place-list" role="group" aria-label="Pages to look at">
+            <div className="place-list" role="group" aria-label={t("Pages to look at")}>
               {label.places.map((item, index) => (
                 <button
                   key={`${item.name}-${item.page}`}
@@ -202,24 +205,30 @@ export function LabelCheck({ label }: { label: LabelQuestion }) {
                   title={item.label}
                   onClick={() => setShown(index)}
                 >
-                  Page {item.page}
+                  {t("Page {0}", item.page)}
                   <span>
-                    File {files.indexOf(item.name) + 1}
-                    {item.named && ", from the draft"}
+                    {t("File {0}", files.indexOf(item.name) + 1)}
+                    {item.named && t(", from the draft")}
                   </span>
                 </button>
               ))}
             </div>
             <p className="hint">
-              File {files.indexOf(place.name) + 1} is {place.label}. <strong className="legend value">Orange</strong> is
-              the value, <strong className="legend">yellow</strong> are words about it.
+              {rich(
+                t,
+                "File {0} is {1}. {2} is the value, {3} are words about it.",
+                files.indexOf(place.name) + 1,
+                place.label,
+                <strong className="legend value">{t("Orange")}</strong>,
+                <strong className="legend">{t("yellow")}</strong>,
+              )}
             </p>
             <PagePicture key={`${place.name}-${place.page}`} link={label} place={place} />
           </>
         ) : (
           <div className="empty-state">
-            <h2>No page found</h2>
-            <p>None of the saved pages has words about this. Open the tender to see its documents.</p>
+            <h2>{t("No page found")}</h2>
+            <p>{t("None of the saved pages has words about this. Open the tender to see its documents.")}</p>
           </div>
         )}
       </section>

@@ -2,6 +2,9 @@ import { expect, it } from "vitest";
 
 import { type Finding, isConflict, isOpenConflict, showValue, toCsv } from "@/lib/checks";
 import { initials } from "@/lib/person";
+import { TRANSLATORS } from "@/lib/i18n/translate";
+
+const en = TRANSLATORS.en;
 
 const finding = (change: Partial<Finding>): Finding => ({
   kind: "turnover",
@@ -17,10 +20,10 @@ const finding = (change: Partial<Finding>): Finding => ({
 });
 
 it("shows values the way people read them", () => {
-  expect(showValue("deadline", "2027-01-26 13:00")).toBe("26 Jan 2027, 13:00");
-  expect(showValue("contract_value", "2500000.50")).toBe("€2,500,000.50");
-  expect(showValue("contract_value", "2500000.00")).toBe("€2,500,000");
-  expect(showValue("cpv", "90910000-9")).toBe("90910000-9");
+  expect(showValue(en, "deadline", "2027-01-26 13:00")).toBe("26 Jan 2027, 13:00");
+  expect(showValue(en, "contract_value", "2500000.50")).toBe("€2,500,000.50");
+  expect(showValue(en, "contract_value", "2500000.00")).toBe("€2,500,000");
+  expect(showValue(en, "cpv", "90910000-9")).toBe("90910000-9");
 });
 
 it("knows what is a conflict", () => {
@@ -37,7 +40,7 @@ it("knows what is a conflict", () => {
 
 it("writes a list that a spreadsheet can open safely", () => {
   const check = { result: "wrong", note: '=HYPERLINK("x")', person: "Ali", at: "2026-12-29 16:00" } as Finding["check"];
-  const text = toCsv([
+  const text = toCsv(en, [
     { title: "Who can bid", items: [finding({ check }), finding({ excerpt: 'a "b"\nc' })], empty: "" },
   ]);
   const [head, first] = text.split("\r\n");

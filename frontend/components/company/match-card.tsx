@@ -1,5 +1,6 @@
 import { Check, CircleHelp, type LucideIcon, TriangleAlert, X } from "lucide-react";
 
+import { useT } from "#i18n";
 import { TenderRow } from "@/components/tenders/tender-row";
 import { reasons } from "@/lib/reasons";
 import type { Match, Status } from "@/lib/types";
@@ -12,7 +13,9 @@ const MARKS: Record<Status, { mark: LucideIcon; word: string }> = {
   not_applicable: { mark: CircleHelp, word: "Not known" },
 };
 
+/** One tender in the results, with the reasons why it fits or not. */
 export function MatchCard({ match }: { match: Match }) {
+  const t = useT();
   return (
     <TenderRow
       id={match.tender_id}
@@ -24,15 +27,16 @@ export function MatchCard({ match }: { match: Match }) {
       documents={match.documents}
       addedAt={match.added_at}
       bidStatus={match.bid_status}
+      kind={match.kind}
     >
       <ul className="points">
-        {reasons(match).map(({ status, text }, index) => {
+        {reasons(t, match).map(({ status, text }, index) => {
           const Icon = MARKS[status].mark;
           return (
             <li key={index} className={`point point-${status}`}>
               <Icon aria-hidden="true" />
               <p>
-                <span className="sr-only">{MARKS[status].word}: </span>
+                <span className="sr-only">{t(MARKS[status].word)}: </span>
                 {text}
               </p>
             </li>

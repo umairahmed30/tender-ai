@@ -1,3 +1,4 @@
+import { useT } from "#i18n";
 import { bidChanges } from "@/lib/bids";
 import type { Bid } from "@/lib/types";
 
@@ -10,7 +11,8 @@ interface Props {
 
 /** What changed on a bid since the person last confirmed it. */
 export function BidChanges({ bid, deadline, busy, onConfirm }: Props) {
-  const changes = bidChanges(bid, deadline);
+  const t = useT();
+  const changes = bidChanges(t, bid, deadline);
   if (!changes.length) return null;
   return (
     <div className="bid-changes" role="status">
@@ -20,7 +22,7 @@ export function BidChanges({ bid, deadline, busy, onConfirm }: Props) {
         ))}
       </ul>
       <button type="button" className="button" disabled={busy} onClick={onConfirm}>
-        Got it
+        {t("Got it")}
       </button>
     </div>
   );

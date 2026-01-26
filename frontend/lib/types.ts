@@ -2,12 +2,21 @@
 
 export type BidStatus = "interested" | "preparing" | "submitted" | "won" | "lost";
 
+/** Only given when the list is compared with a company. */
+export interface Fit {
+  decision: string;
+  score: number;
+}
+
+export type Kind = "works" | "services" | "supplies";
+
 export interface TenderSummary {
   tender_id: string;
   title: string | null;
   buyer: string | null;
   publication_date: string | null;
   cpv_codes: string[];
+  kind: Kind | null;
   place_of_performance: string[];
   deadline: string | null;
   deadline_at: string | null;
@@ -18,6 +27,8 @@ export interface TenderSummary {
   indexed_pages: number;
   added_at: string | null;
   bid_status: BidStatus | null;
+  fit?: Fit | null;
+  hidden: boolean;
 }
 
 /** Changes stay in moved_from and new_documents until the person confirms them. */
@@ -30,8 +41,37 @@ export interface Bid {
   new_documents: boolean;
 }
 
+/** Something that could go on the checklist. The key names a finding or a usual step. */
+export interface Suggestion {
+  key: string;
+  title: string;
+  detail: string;
+}
+
+export interface Task extends Suggestion {
+  id: number;
+  person: string;
+  due: string | null;
+  done_at: string | null;
+  done_by: string;
+  status: TaskStatus;
+  notes: string;
+}
+
+export type TaskStatus = "todo" | "doing" | "waiting" | "done";
+
+/** An open task with the tender it belongs to. */
+export interface OpenTask extends Task {
+  tender_id: string;
+  tender_title: string;
+  buyer: string;
+  deadline: string | null;
+  alert: "late" | "soon" | "after_deadline" | null;
+}
+
 export interface BidItem extends TenderSummary {
   bid: Bid;
+  tasks: { total: number; done: number; next_due: string | null } | null;
   progress: Progress;
 }
 
@@ -68,9 +108,42 @@ export interface Check {
 export type FactState = "same" | "earlier" | "different" | "documents_only" | "missing";
 
 /** A fact of the official notice, compared with the documents. */
+/** A value with the page that states it. */
+export interface Cited {
+  name: string;
+  value: string;
+  source: string;
+  document: string;
+  page: number;
+  excerpt: string;
+}
+
 export interface KeyFact extends Clause {
   state: FactState;
   official: string | null;
+  /** Other values that the documents also give. */
+  others?: Cited[];
+}
+
+/** How the winner is chosen, as stated on one page. */
+export interface AwardClause extends Clause {
+  /** Other pages say something else, or it is for some lots only. */
+  unclear: boolean;
+}
+
+export interface Lot {
+  lot: number;
+  cig: string;
+  amounts: Cited[];
+  deadlines: Cited[];
+  unclear: boolean;
+}
+
+export interface NoticeLot {
+  title: string;
+  cig: string;
+  value: string | null;
+  deadline: string | null;
 }
 
 export interface Progress {
@@ -182,6 +255,12 @@ export interface CompanyAlerts {
 }
 
 export interface TenderDetail extends TenderSummary {
+  /** Why it fits the first saved company, or not. */
+  fit_signals: Signal[];
+  checks: RequirementCheck[];
+  checks_notice: string;
+  tasks: Task[];
+  suggested_tasks: Suggestion[];
   bid: Bid | null;
   deadlines: string[];
   documents: TenderDocument[];
@@ -201,6 +280,9 @@ export interface TenderDetail extends TenderSummary {
   eligibility: Clause[];
   penalties: Clause[];
   facts: KeyFact[];
+  award: AwardClause[];
+  lots: Lot[];
+  notice_lots: NoticeLot[];
   progress: Progress;
   outdated: Check[];
   activity: Activity[];
@@ -222,6 +304,69 @@ export interface Answer {
 export type Status = "pass" | "fail" | "review" | "unknown" | "not_applicable";
 export type Decision = "shortlist" | "review" | "outside_region" | "ineligible" | "expired";
 
+/** A record of the company that a rule was compared with. */
+export interface CompanyRecord {
+  type: "certificate" | "contract" | "turnover";
+  name: string;
+  from?: string;
+  until?: string;
+  amount?: string;
+  file: string;
+  details: string[];
+  role?: string;
+}
+
+/** One rule of the buyer compared with the company data. */
+export interface RequirementCheck {
+  kind: string;
+  title: string;
+  asks: string;
+  optional: boolean;
+  status: "pass" | "fail" | "review" | "unknown";
+  text: string;
+  values: { kind: "money" | "date" | "text"; value: string }[];
+  detail: string;
+  records: CompanyRecord[];
+  source: string;
+  document: string;
+  page: number;
+  excerpt: string;
+  key: string;
+}
+
+export type NeedStatus = "satisfied" | "missing" | "review";
+
+type Reasoned = Pick<RequirementCheck, "text" | "values" | "detail">;
+type Citation = Pick<Cited, "source" | "document" | "page" | "excerpt">;
+
+/** One thing that the bid needs, with where the buyer asks for it. */
+export interface BidNeed extends Reasoned {
+  group: "deadline" | "documents" | "requirements" | "award";
+  title: string;
+  asks: string;
+  status: NeedStatus;
+  source: Citation | null;
+  notice_url: string | null;
+  key: string;
+  records: CompanyRecord[];
+  task: { key: string; id: number | null; done: boolean } | null;
+}
+
+/** Something that does not fit together, or that nobody has checked. */
+export interface BidProblem extends Reasoned {
+  source: Citation | null;
+  notice_url: string | null;
+  key: string;
+  section: string;
+}
+
+export interface BidCheck {
+  warning: string;
+  items: BidNeed[];
+  counts: Record<NeedStatus, number>;
+  problems: BidProblem[];
+}
+
 interface Signal {
   name: string;
   status: Status;
@@ -232,6 +377,7 @@ interface Signal {
 
 export interface Match {
   tender_id: string;
+  kind: Kind | null;
   title: string;
   buyer: string;
   deadline: string | null;
@@ -244,6 +390,7 @@ export interface Match {
   decision: Decision;
   signals: Signal[];
   documents: number;
+  rule_counts?: Record<RequirementCheck["status"], number>;
 }
 
 export interface MatchResponse {
@@ -253,10 +400,65 @@ export interface MatchResponse {
   results: Match[];
 }
 
+export interface ClosingDay extends Record<Kind, number> {
+  day: string;
+  total: number;
+}
+
+/** The numbers on the home page. */
+export interface Today {
+  open: number;
+  added: number;
+  week: number;
+  tasks: number;
+  days: ClosingDay[];
+}
+
 export interface Catalogue {
   services: { name: string; cpv: string[]; phrases: string[] }[];
   regions: string[];
   certificates: { name: string; about: string }[];
+}
+
+export interface PastContract {
+  title: string;
+  /** The year it ended. */
+  ended: number;
+  amount_eur: number;
+  buyer?: string;
+  start?: string;
+  end?: string;
+  services?: string[];
+  cpv?: string[];
+  role?: string;
+  file?: string;
+}
+
+export interface SavedSearch {
+  id: number;
+  name: string;
+  query: string;
+}
+
+/** A bid that is still to be sent, 7, 3 or 1 days before its deadline. */
+export interface Reminder {
+  tender_id: string;
+  title: string | null;
+  buyer: string | null;
+  deadline: string;
+  days: number;
+  stage: number;
+  tasks: BidItem["tasks"];
+}
+
+export interface CertificateDetails {
+  issuer?: string;
+  number?: string;
+  /** The work it covers. */
+  scope?: string;
+  issued?: string;
+  /** The name of the file, on the company's own computer. */
+  file?: string;
 }
 
 export interface Profile {
@@ -265,6 +467,9 @@ export interface Profile {
   cpv_prefixes?: string[];
   regions?: string[];
   certifications?: string[];
+  certificate_expiry?: Record<string, string>;
+  certificate_details?: Record<string, CertificateDetails>;
+  past_contracts?: PastContract[];
   annual_turnover_eur_ex_vat?: Record<string, number>;
 }
 
@@ -337,4 +542,64 @@ export interface MissingList {
   items: MissingDocuments[];
   total: number;
   counts: { person: number; update: number };
+}
+
+export interface WinningOffer {
+  /** Null when the notice does not say who won which lot. */
+  amount: number | null;
+  members: { name: string; code: string; person: boolean }[];
+}
+
+/** One past result, with the public notice it comes from. */
+export interface Award {
+  source: "anac" | "ted";
+  notice: string;
+  published: string;
+  title: string;
+  cig: string;
+  buyer: string;
+  cpv: string;
+  region: string | null;
+  estimated: number | null;
+  price: number | null;
+  discount: number | null;
+  framework: boolean;
+  offers: number | null;
+  winners: WinningOffer[];
+  ends: string | null;
+  ends_from: "" | "stated" | "calculated";
+  url: string;
+}
+
+export interface MarketOverview {
+  covered: Record<string, { since: string; until: string }>;
+  numbers: {
+    awards: number;
+    value: number;
+    without_price: number;
+    discount: number | null;
+    discounts: number;
+  };
+  winners: { key: string; name: string; wins: number; alone: number; value: number; buyers: number; last: string }[];
+  buyers: { key: string; name: string; awards: number; value: number; last: string }[];
+  awards: Award[];
+}
+
+export interface AwardHistory extends MarketOverview {
+  years: Record<string, number>;
+}
+
+/** A market survey or a plan, before the call for tenders. */
+export interface EarlyNotice {
+  notice: string;
+  kind: "survey" | "plan";
+  published: string;
+  deadline: string | null;
+  title: string;
+  buyer: string;
+  cpv: string;
+  region: string | null;
+  value: number | null;
+  documents: string;
+  url: string;
 }

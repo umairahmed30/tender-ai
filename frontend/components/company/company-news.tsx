@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { useT } from "#i18n";
 import { Ledger } from "@/components/ui/ledger";
 import { TenderRow } from "@/components/tenders/tender-row";
 import { describeChange, describeNews, newestChange } from "@/lib/news";
@@ -13,6 +14,7 @@ const SHOWN = 10;
 
 /** What the updates found for one saved company. */
 export function CompanyNews({ company }: { company: CompanyAlerts }) {
+  const t = useT();
   const router = useRouter();
   const [count, setCount] = useState(SHOWN);
   const [error, setError] = useState("");
@@ -38,12 +40,12 @@ export function CompanyNews({ company }: { company: CompanyAlerts }) {
         <div>
           <h3>{company.name}</h3>
           <p className={unread ? undefined : "hint"}>
-            {alerts.length ? describeNews(alerts) : "Nothing new in this period"}
+            {alerts.length ? describeNews(t, alerts) : t("Nothing new in this period")}
           </p>
         </div>
         {unread && (
           <button type="button" className="button" disabled={busy} onClick={markRead}>
-            Mark as read
+            {t("Mark as read")}
           </button>
         )}
       </div>
@@ -67,7 +69,7 @@ export function CompanyNews({ company }: { company: CompanyAlerts }) {
               addedAt={null}
             >
               <ul className={alert.seen ? "news-changes read" : "news-changes"}>
-                {[...new Set(alert.changes.map((change) => describeChange(change, alert.decision)))].map((text) => (
+                {[...new Set(alert.changes.map((change) => describeChange(t, change, alert.decision)))].map((text) => (
                   <li key={text}>{text}</li>
                 ))}
               </ul>
@@ -77,7 +79,7 @@ export function CompanyNews({ company }: { company: CompanyAlerts }) {
       )}
       {alerts.length > count && (
         <button type="button" className="button" onClick={() => setCount(count + 20)}>
-          Show more ({alerts.length - count} left)
+          {t("Show more ({0} left)", alerts.length - count)}
         </button>
       )}
     </div>

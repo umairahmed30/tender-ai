@@ -1,5 +1,6 @@
 import { parseAmount } from "./company";
-import { formatDate } from "./format";
+import { countOf, formatDate, formatMoney } from "./format";
+import type { T } from "./i18n/translate";
 import type { LabelLink } from "./types";
 
 interface Field {
@@ -15,6 +16,7 @@ interface Field {
 export type Form =
   "amount" | "times" | "contracts" | "penalty" | "percent" | "date" | "cpv" | "duration" | "stated" | "none" | "absent";
 
+/** The ways to write an answer, with an example of each. */
 export const FORMS: Record<Form, { name: string; example?: string }> = {
   amount: { name: "An amount in euros", example: "1.800.000,00" },
   times: { name: "A share or multiple of the contract value", example: "2 for twice, 0.5 for half" },
@@ -31,6 +33,7 @@ export const FORMS: Record<Form, { name: string; example?: string }> = {
 
 const LOTS = "When every lot has its own amount, any one of them is correct.";
 
+/** What the answer key asks about each tender, and the Italian words to look for. */
 export const FIELDS: Record<string, Field> = {
   turnover: {
     name: "Minimum turnover",
@@ -86,6 +89,7 @@ export const FIELDS: Record<string, Field> = {
   },
 };
 
+/** The answer keys. Rules may only be written for "tune", because the others measure them. */
 export const SET_NAMES: Record<string, string> = {
   unseen: "Never used for the rules (1)",
   new: "Never used for the rules (2)",
@@ -94,31 +98,30 @@ export const SET_NAMES: Record<string, string> = {
   tune: "Used to write the rules",
 };
 
+/** The address of one question. */
 export const labelAddress = ({ set, tender_id, field }: LabelLink) =>
   `/labels/${[set, tender_id, field].map(encodeURIComponent).join("/")}`;
 
-const euros = (text: string) => `€${Number(text).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
-
-function describePart(field: string, value: string): string {
-  if (value === "stated") return "There is a rule, but without a figure to compare";
-  if (value === "none") return "The document says that nothing is required";
+function describePart(t: T, field: string, value: string): string {
+  if (value === "stated") return t("There is a rule, but without a figure to compare");
+  if (value === "none") return t("The document says that nothing is required");
   if (value.startsWith("x")) {
     const times = Number(value.slice(1));
-    if (times === 1) return "Equal to the contract value";
+    if (times === 1) return t("Equal to the contract value");
     return times < 1
-      ? `${Number((times * 100).toFixed(2))}% of the contract value`
-      : `${times} times the contract value`;
+      ? t("{0}% of the contract value", Number((times * 100).toFixed(2)))
+      : t("{0} times the contract value", times);
   }
-  if (value.endsWith("contracts")) return value === "1 contracts" ? "1 contract" : value;
-  if (field === "deadline") return formatDate(value);
-  return /^\d+(\.\d+)?$/.test(value) && field !== "cpv" ? euros(value) : value;
+  if (value.endsWith("contracts")) return countOf(t, parseInt(value), "contract");
+  if (field === "deadline") return formatDate(t, value);
+  return /^\d+(\.\d+)?$/.test(value) && field !== "cpv" ? formatMoney(t, Number(value), "EUR", 2) : value;
 }
 
 /** Say a label in plain words. */
-export function describeLabel(field: string, value: string | null): string {
-  if (value === null) return "Not mentioned in the documents";
-  const [first = "", ...others] = value.split(" or ").map((part) => describePart(field, part));
-  return [first, ...others.map((part) => part.charAt(0).toLowerCase() + part.slice(1))].join(" or ");
+export function describeLabel(t: T, field: string, value: string | null): string {
+  if (value === null) return t("Not mentioned in the documents");
+  const [first = "", ...others] = value.split(" or ").map((part) => describePart(t, field, part));
+  return [first, ...others.map((part) => part.charAt(0).toLowerCase() + part.slice(1))].join(t(" or "));
 }
 
 /** Turn what the person typed into the form used in the label files. Returns null when it is not clear. */

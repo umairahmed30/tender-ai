@@ -1,6 +1,12 @@
 "use client";
 
-import { type CompanyForm, parseAmount, showAmount, turnoverYears } from "@/lib/company";
+import { Plus } from "lucide-react";
+
+import { useT } from "#i18n";
+import { AddCertificate, CertificateRecord, ContractRecord } from "@/components/company/records";
+import { countOf } from "@/lib/format";
+import { type CompanyForm, EMPTY_CONTRACT, parseAmount, showAmount, turnoverYears } from "@/lib/company";
+import type { T } from "@/lib/i18n/translate";
 import type { Catalogue } from "@/lib/types";
 
 interface Props {
@@ -10,7 +16,9 @@ interface Props {
   onChange: (form: CompanyForm) => void;
 }
 
+/** All fields of a company. It keeps nothing itself: every change goes to `onChange`. */
 export function CompanyFields({ form, catalogue, today, onChange }: Props) {
+  const t = useT();
   const set = (change: Partial<CompanyForm>) => onChange({ ...form, ...change });
   const setYear = (year: string, text: string) => set({ turnover: { ...form.turnover, [year]: text } });
   const years = turnoverYears(today, form);
@@ -20,7 +28,7 @@ export function CompanyFields({ form, catalogue, today, onChange }: Props) {
     <>
       <div className="form-row">
         <label className="field-label" htmlFor="company-name">
-          Company name
+          {t("Company name")}
         </label>
         <input
           id="company-name"
@@ -33,7 +41,7 @@ export function CompanyFields({ form, catalogue, today, onChange }: Props) {
       </div>
 
       <Picks
-        legend="What work do you do?"
+        legend={t("What work do you do?")}
         options={catalogue.services}
         chosen={form.services}
         onChange={(services) => set({ services })}
@@ -41,26 +49,26 @@ export function CompanyFields({ form, catalogue, today, onChange }: Props) {
 
       <div className="form-row">
         <label className="field-label" htmlFor="company-words">
-          Other words to look for in titles
+          {t("Other words to look for in titles")}
         </label>
         <input
           id="company-words"
           type="text"
           autoComplete="off"
-          placeholder="e.g. serramenti, ascensori"
+          placeholder={t("e.g. serramenti, ascensori")}
           aria-describedby="company-words-hint"
           value={form.words}
           onChange={(event) => set({ words: event.target.value })}
         />
         <p id="company-words-hint" className="hint">
-          Use Italian words, separated by commas.
+          {t("Use Italian words, separated by commas.")}
         </p>
       </div>
 
-      <Fold title="Regions" value={describe(form.regions, "All of Italy")}>
-        <p className="hint">Tick none to search all of Italy.</p>
+      <Fold title={t("Regions")} value={describe(t, form.regions, t("All of Italy"))}>
+        <p className="hint">{t("Tick none to search all of Italy.")}</p>
         <Picks
-          legend="Regions"
+          legend={t("Regions")}
           hideLegend
           options={catalogue.regions.map((name) => ({ name }))}
           chosen={form.regions}
@@ -69,10 +77,10 @@ export function CompanyFields({ form, catalogue, today, onChange }: Props) {
       </Fold>
 
       <Fold
-        title="Yearly turnover"
-        value={entered ? `${entered} ${entered === 1 ? "year" : "years"} entered` : "Not entered"}
+        title={t("Yearly turnover")}
+        value={entered ? t("{0} entered", countOf(t, entered, "year")) : t("Not entered")}
       >
-        <p className="hint">Euros without VAT. Some buyers add up your best three of the last five years.</p>
+        <p className="hint">{t("Euros without VAT. Some buyers add up your best three of the last five years.")}</p>
         {years.map((year) => (
           <div key={year} className="amount-row">
             <label htmlFor={`turnover-${year}`}>{year}</label>
@@ -86,44 +94,88 @@ export function CompanyFields({ form, catalogue, today, onChange }: Props) {
               onChange={(event) => setYear(year, event.target.value)}
               onBlur={(event) => {
                 const amount = parseAmount(event.target.value);
-                if (amount !== null) setYear(year, showAmount(amount));
+                if (amount !== null) setYear(year, showAmount(t, amount));
               }}
             />
           </div>
         ))}
       </Fold>
 
-      <Fold title="Certificates" value={describe(form.certificates, "None entered")}>
+      <Fold title={t("Certificates")} value={describe(t, form.certificates, t("None entered"))}>
         <Picks
-          legend="Certificates"
+          legend={t("Certificates")}
           hideLegend
           options={catalogue.certificates}
           chosen={form.certificates}
           onChange={(certificates) => set({ certificates })}
         />
+        <AddCertificate
+          onAdd={(name) => !form.certificates.includes(name) && set({ certificates: [...form.certificates, name] })}
+        />
+        {form.certificates.length > 0 && (
+          <p className="hint">
+            {t("A certificate is only compared with a tender when its last day and the work it covers are filled in.")}
+          </p>
+        )}
+        {form.certificates.map((name) => (
+          <CertificateRecord
+            key={name}
+            name={name}
+            until={form.certificateDates[name] ?? ""}
+            details={form.certificateDetails[name]}
+            onUntil={(day) => set({ certificateDates: { ...form.certificateDates, [name]: day } })}
+            onChange={(details) => set({ certificateDetails: { ...form.certificateDetails, [name]: details } })}
+            onRemove={() => set({ certificates: form.certificates.filter((other) => other !== name) })}
+          />
+        ))}
       </Fold>
 
-      <Fold title="Extra CPV codes" value={form.cpv.trim() || "None"}>
+      <Fold
+        title={t("Past contracts")}
+        value={form.contracts.length ? t("{0} entered", form.contracts.length) : t("None entered")}
+      >
+        <p className="hint">{t("Buyers often ask for similar work in the last years. Euros without VAT.")}</p>
+        {form.contracts.map((row, index) => (
+          <ContractRecord
+            key={index}
+            catalogue={catalogue}
+            row={row}
+            number={index + 1}
+            onChange={(next) => set({ contracts: form.contracts.map((old, at) => (at === index ? next : old)) })}
+            onRemove={() => set({ contracts: form.contracts.filter((_, at) => at !== index) })}
+          />
+        ))}
+        <button
+          type="button"
+          className="button"
+          onClick={() => set({ contracts: [...form.contracts, EMPTY_CONTRACT] })}
+        >
+          <Plus aria-hidden="true" />
+          {t("Add a contract")}
+        </button>
+      </Fold>
+
+      <Fold title={t("Extra CPV codes")} value={form.cpv.trim() || t("None")}>
         <label className="sr-only" htmlFor="company-cpv">
-          Extra CPV codes
+          {t("Extra CPV codes")}
         </label>
         <input
           id="company-cpv"
           type="text"
           autoComplete="off"
-          placeholder="e.g. 4542, 50750000"
+          placeholder={t("e.g. {0}", "4542, 50750000")}
           value={form.cpv}
           onChange={(event) => set({ cpv: event.target.value })}
         />
-        <p className="hint">The EU&apos;s codes for kinds of work. The work you ticked already adds its own.</p>
+        <p className="hint">{t("The EU's codes for kinds of work. The work you ticked already adds its own.")}</p>
       </Fold>
     </>
   );
 }
 
-function describe(values: string[], none: string): string {
+function describe(t: T, values: string[], none: string): string {
   if (!values.length) return none;
-  return values.length > 2 ? `${values.length} chosen` : values.join(", ");
+  return values.length > 2 ? t("{0} chosen", values.length) : values.join(", ");
 }
 
 function Fold({ title, value, children }: { title: string; value: string; children: React.ReactNode }) {
@@ -146,6 +198,7 @@ interface PicksProps {
 }
 
 function Picks({ legend, hideLegend, options, chosen, onChange }: PicksProps) {
+  const t = useT();
   // A loaded file can hold values that are not in our list; show them too.
   const extra = chosen.filter((name) => !options.some((option) => option.name === name)).map((name) => ({ name }));
   const all: PicksProps["options"] = [...options, ...extra];
@@ -164,8 +217,8 @@ function Picks({ legend, hideLegend, options, chosen, onChange }: PicksProps) {
               }
             />
             <span>
-              {name}
-              {about && <small> {about}</small>}
+              {t(name)}
+              {about && <small> {t(about)}</small>}
             </span>
           </label>
         ))}

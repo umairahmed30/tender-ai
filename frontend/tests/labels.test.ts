@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { describeLabel, FIELDS, readAnswer } from "@/lib/labels";
+import { TRANSLATORS } from "@/lib/i18n/translate";
+
+const en = TRANSLATORS.en;
 
 describe("describeLabel", () => {
   it.each([
@@ -15,7 +18,7 @@ describe("describeLabel", () => {
     ["cpv", "33190000-8", "33190000-8"],
     ["deadline", "2027-01-28 09:00", "28 Jan 2027, 09:00"],
     ["penalty_cap", null, "Not mentioned in the documents"],
-  ])("says %s %s in plain words", (field, value, text) => expect(describeLabel(field, value)).toBe(text));
+  ])("says %s %s in plain words", (field, value, text) => expect(describeLabel(en, field, value)).toBe(text));
 
   it("covers every field in the label files", () => {
     for (const name of ["unseen", "new", "fresh", "heldout", "tune"]) {

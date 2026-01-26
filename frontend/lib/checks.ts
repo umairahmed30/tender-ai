@@ -1,8 +1,15 @@
+import { csv } from "./csv";
 import { formatDate, formatMoney } from "./format";
-import type { Check, Clause, FactState, KeyFact, TenderDetail } from "./types";
+import type { T } from "./i18n/translate";
+import type { Check, Cited, Clause, FactState, KeyFact, TenderDetail } from "./types";
 
 /** One finding on the requirements screen: a fact of the notice or a rule of the documents. */
-export type Finding = (Clause | KeyFact) & { state?: FactState; official?: string | null };
+export type Finding = (Clause | KeyFact) & {
+  state?: FactState;
+  official?: string | null;
+  others?: Cited[];
+  unclear?: boolean;
+};
 
 export interface Group {
   title: string;
@@ -10,6 +17,7 @@ export interface Group {
   empty: string;
 }
 
+/** How a fact in the documents relates to the official notice. */
 export const STATES: Record<FactState, string> = {
   same: "Same as the official notice",
   earlier: "The documents show an earlier date",
@@ -18,6 +26,7 @@ export const STATES: Record<FactState, string> = {
   missing: "Not found in the documents",
 };
 
+/** What a person can decide about a finding. */
 export const RESULTS: Record<Check["result"], { badge: string; done: string }> = {
   verified: { badge: "Verified", done: "Verified" },
   wrong: { badge: "Wrong", done: "Marked as wrong" },
@@ -32,12 +41,13 @@ export const isOpenConflict = (item: Finding) =>
   isConflict(item) && item.check?.result !== "wrong" && item.check?.result !== "settled";
 
 /** Write a value the way people read it. */
-export function showValue(kind: string, value: string): string {
-  if (kind === "deadline") return formatDate(value);
-  if (kind === "contract_value") return formatMoney(Number(value), "EUR", 2);
-  return value;
+export function showValue(t: T, kind: string, value: string): string {
+  if (kind === "deadline") return formatDate(t, value);
+  if (kind === "contract_value") return formatMoney(t, Number(value), "EUR", 2);
+  return t(value);
 }
 
+/** All findings of a tender, by subject. The screen, the printed page and the CSV file use the same groups. */
 export function findingGroups(tender: TenderDetail): Group[] {
   return [
     { title: "Key facts", items: tender.facts, empty: "" },
@@ -51,17 +61,26 @@ export function findingGroups(tender: TenderDetail): Group[] {
       items: tender.penalties,
       empty: "No clear penalty found. There may still be one, so check the contract terms.",
     },
+    {
+      title: "How the winner is chosen",
+      items: tender.award,
+      empty: "Not found in the documents. Look for “criterio di aggiudicazione”.",
+    },
   ];
 }
 
-const cell = (value: string | number) => {
-  // A leading sign would make a spreadsheet run the text as a formula.
-  const text = String(value).replace(/^(?=[=+\-@\t\r])/, "'");
-  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-};
+/** The address that opens one page of a document, with the words marked. */
+export function pageLink(
+  base: string,
+  { document, page, excerpt }: Pick<Cited, "document" | "page" | "excerpt">,
+): string {
+  // The words after "…" stand together on the page.
+  const quote = excerpt.split(" … ").at(-1)!.slice(0, 200);
+  return `${base}/requirements?${new URLSearchParams({ doc: document, page: String(page), quote })}`;
+}
 
 /** The findings as a CSV file, for Excel and for people without this app. */
-export function toCsv(groups: Group[]): string {
+export function toCsv(t: T, groups: Group[]): string {
   const rows: (string | number)[][] = [
     [
       "Group",
@@ -75,26 +94,25 @@ export function toCsv(groups: Group[]): string {
       "By",
       "On",
       "Note",
-    ],
+    ].map((name) => t(name)),
   ];
   for (const { title, items } of groups) {
     for (const item of items) {
       const { check } = item;
       rows.push([
-        title,
-        item.title,
-        item.detail ? showValue(item.kind, item.detail) : "Not found",
-        item.official ? showValue(item.kind, item.official) : "",
+        t(title),
+        t(item.title),
+        item.detail ? showValue(t, item.kind, item.detail) : t("Not found"),
+        item.official ? showValue(t, item.kind, item.official) : "",
         item.source,
         item.page || "",
         item.excerpt,
-        check ? RESULTS[check.result].badge : item.key ? "To check" : "",
+        check ? t(RESULTS[check.result].badge) : item.key ? t("To check") : "",
         check?.person ?? "",
-        check ? formatDate(check.at) : "",
+        check ? formatDate(t, check.at) : "",
         check?.note ?? "",
       ]);
     }
   }
-  // Excel needs the mark at the start to read Italian letters.
-  return `\uFEFF${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
+  return csv(rows);
 }

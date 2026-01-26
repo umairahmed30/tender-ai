@@ -7,6 +7,7 @@ const KEY = "tender-ai-person";
 const listeners = new Set<() => void>();
 let name: string | null = null;
 
+/** The name of the person at this computer, or "" when nobody gave one. */
 export function personName(): string {
   if (name === null) {
     try {
@@ -18,6 +19,7 @@ export function personName(): string {
   return name;
 }
 
+/** Keep a new name and show it everywhere at once. */
 export function setPersonName(next: string): void {
   name = next.replace(/\s+/g, " ").trim().slice(0, 60);
   try {
@@ -33,8 +35,10 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
+/** The same name for a component, which follows every change. */
 export const usePerson = () => useSyncExternalStore(subscribe, personName, () => "");
 
+/** "Sara Rossi" as "SR". */
 export const initials = (text: string) =>
   text
     .split(" ")

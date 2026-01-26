@@ -1,3 +1,4 @@
+/** The two official registers that notices come from. */
 export const SOURCES = { ted: "TED", anac: "ANAC" } as const;
 export type Source = keyof typeof SOURCES;
 
