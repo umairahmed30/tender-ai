@@ -23,7 +23,7 @@ RELEVANT = re.compile(
     r"(?:domanda|istanza) (?:di )?partecipazione|istanza (?:di )?ammissione|"
     r"istruzioni tecniche|schema (?:(?:di|del) )?contratto|contract terms|draft contract|"
     r"offerta (?:eco|tecnica)|dichiarazion|dichirazione|dich equivalenza|"
-    r"\be?dgue\b|\bespd\b|patto (?:di )?integrit|sopralluogo|"
+    r"\be?dgue\b|\bespd\b|patto (?:di |d)?integrit|sopralluogo|"
     r"codice (?:di comportamento|comportamentale)|prot(?:ocollo)? (?:di )?legalit|"
     r"schema di aq|condizioni di assicurazione|garanzia provvisoria|garanzie per la stipula|"
     r"relazione tecnica|schema giustificativi|fac simile familiari conviventi|istruzioni operative|"
@@ -32,6 +32,8 @@ RELEVANT = re.compile(
     r"progetto del servizio|incidenza voci costo|dgue\s*request|costo (?:della )?manodopera|allegati csa|avviso integrativo|"
     r"criteri di valutazione|modalita tecniche utilizzo|allegati amministrativi|"
     r"computo metrico|elenco prezzi|tracciabilit|p f t e|"
+    r"\bcsa\b|schema (?:di )?accordo quadro|requisiti minimi|condizioni generali (?:di )?contratto|avvalimento|caratteristiche tecniche|"
+    r"sospensione|ripristino (?:della )?gara|"
     r"rettifica|errata corrige|chiariment|proroga|addend(?:um|a)|clarification|"
     r"bidding instructions|instructions to (?:tenderers|bidders)|technical specification|"
     r"application form|price (?:form|schedule)|pricing schedule|bid form|bill of quantities"
@@ -42,6 +44,15 @@ UNRELATED = re.compile(
     r"brochure|verbale (?:di |della )?commissione|^commissione\b|"
     r"appalto aggiudicato|award decision|determina(?: di| a| registro|diimpegno)"
 )
+
+
+# TuttoGare and ASMECOMM send visitors home when a tender page is not public yet.
+UNPUBLISHED = "Needs review: the buyer has not published this tender page yet. Retry in a few days"
+
+
+def unpublished(body):
+    """Recognize the tiny redirect page used for tenders that are not public yet."""
+    return len(body) < 500 and bool(re.search(rb"http-equiv=.refresh.[^>]*url=/index\.php", body, re.I))
 
 
 def normalize(label):

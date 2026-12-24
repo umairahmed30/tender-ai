@@ -12,8 +12,9 @@ import json
 import pathlib
 import sqlite3
 
-from tender_ai.config import DOCS_DIR
-from tender_ai.database import database
+from tender_ai.core.config import DOCS_DIR
+from tender_ai.database.connection import database
+from tender_ai.database.notices import buyer_files
 from tender_ai.downloader.collect_batch import collect
 from tender_ai.downloader.notice_pdf import safe_folder
 from tender_ai.downloader.tender_directory import notice_context
@@ -45,7 +46,8 @@ def download_batch(limit: int = 120, tender_id: str | None = None):
             result = collect(tender_id, json.loads(doc_urls_raw or "{}"), notice_context(raw_path, tender_id))
 
             # Merge newly found files with paths already recorded for this tender.
-            paths = json.loads(local_paths or "[]") + result["files"]
+            paths = json.loads(local_paths or "[]")
+            paths = (buyer_files(paths) if result["files"] else paths) + result["files"]
             if result["notice_pdf"]:
                 paths.append(result["notice_pdf"])
             status = result["status"]

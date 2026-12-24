@@ -10,5 +10,7 @@
   "services": {
     "Temporary staffing": ["personale temporaneo", "somministrazione lavoro", "somministrazione di lavoro", "temporary staff"],
     "Cleaning staff": ["addetti alle pulizie", "cleaning staff"]
-  }
+  },
+  "cpv_prefixes": ["796", "909"],
+  "regions": ["Calabria", "Basilicata"]
 }

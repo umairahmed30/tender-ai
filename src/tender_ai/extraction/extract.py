@@ -9,14 +9,16 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from tender_ai.config import EXTRACTIONS_DIR
-from tender_ai.database import database
+from tender_ai.core.config import EXTRACTIONS_DIR
+from tender_ai.database.connection import database
+from tender_ai.database.notices import buyer_files, describe_history, latest_deadlines, saved_history
+from tender_ai.document_processing.document_text import ERRORS, extract_pages
 from tender_ai.downloader.tender_directory import notice_context
-from tender_ai.extraction.checklist import build_checklist, render_checklist
 from tender_ai.extraction.deadlines import DATE, deadline_hint, deadline_summary, normalize_date, notice_dates
-from tender_ai.extraction.document_text import ERRORS, extract_pages
+from tender_ai.extraction.extensions import deadline_changes, describe
 from tender_ai.extraction.tables import cpv_codes, table_total
 from tender_ai.extraction.verification import LABELS, STATUS, verify_fields
+from tender_ai.reports.checklist import build_checklist, render_checklist
 
 FIELDS = ("deadline", "contract_value", "cpv", "eligibility", "penalties")
 DEADLINE = re.compile(
@@ -256,8 +258,8 @@ def semantic_windows(documents, missing):
 
 def ai_suggestions(documents, fields):
     """Use similar passages to add possible matches for human review."""
-    from tender_ai.extraction.semantic import encoder
-    from tender_ai.extraction.setup_ai import MODEL, REVISION
+    from tender_ai.ai.semantic import encoder
+    from tender_ai.ai.setup_ai import MODEL, REVISION
 
     missing = {k for k in ("eligibility", "contract_value", "penalties") if not fields[k]}
     windows = list(semantic_windows(documents, missing))
@@ -449,17 +451,26 @@ def extract(paths, ted_dates=(), *, ai=False, page_reader=extract_pages):
             # The optional runtime uses native exceptions for missing or invalid weights.
             ai_info = {"status": "unavailable"}
             warnings.append(
-                f"AI unavailable ({type(exc).__name__}). Rules only. See EXTRACTION.md for setup."
+                f"AI unavailable ({type(exc).__name__}). Rules only. See docs/extraction.md for setup."
             )
     _rank_amounts(fields)
     _rank_clauses(fields)
     summary, verification = _review_fields(fields, ted_dates, documents, warnings)
+    changes = deadline_changes(documents, fields["deadline"])
+    if changes["status"] != "none":
+        warnings.insert(0, describe(changes))
+        if verification["deadline"]["status"] != "missing":
+            verification["deadline"]["status"] = "review"
+            for item in fields["deadline"]:
+                item["review"] = True
+        verification["deadline"]["reasons"].insert(0, describe(changes))
     return dict(
         ai=ai_info,
         fields=fields,
         checklist=build_checklist(documents),
         verification=verification,
         deadline_summary=summary,
+        deadline_changes=changes,
         ted_deadline_dates=summary["ted_dates"],
         warnings=warnings,
         documents=documents,
@@ -472,13 +483,16 @@ def tender_files(tender_id):
         row = db.execute(
             "SELECT local_paths, raw_path FROM tenders WHERE tender_id = ?", (tender_id,)
         ).fetchone()
+        latest = latest_deadlines(db).get(tender_id)
     if not row:
         raise ValueError("Unknown tender ID")
     notice = notice_context(row[1], tender_id)
     dates = notice.get("deadline-receipt-tender-date-lot") or []
     if isinstance(dates, str):
         dates = [dates]
-    return [Path(p) for p in json.loads(row[0] or "[]")], notice_dates(dates)
+    paths = json.loads(row[0] or "[]")
+    # The TED summary would only repeat the notice when buyer files are available.
+    return [Path(p) for p in buyer_files(paths) or paths], notice_dates(latest or dates)
 
 
 def main():
@@ -515,6 +529,15 @@ def main():
         parser.error("Choose a different output name to avoid replacing an input file")
     report = extract(paths, dates, ai=args.ai)
     report["tender_id"] = args.tender_id
+    report["ted_history"] = []
+    if args.tender_id:
+        with database(read_only=True) as db:
+            report["ted_history"] = saved_history(db, args.tender_id)
+        if not buyer_files(map(str, paths)):
+            report["warnings"].insert(0, "Only the public TED notice was read. Get the buyer's documents.")
+        if moved := describe_history(report["ted_history"]):
+            report["warnings"].insert(0, moved)
+            report["verification"]["deadline"]["reasons"].insert(0, moved)
     output.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile("w", dir=output.parent, encoding="utf-8", delete=False) as tmp:
         json.dump(report, tmp, ensure_ascii=False, indent=2)
@@ -533,6 +556,12 @@ def main():
         print(f"Local AI {ai_info['status']}. Using rules only.")
     for key, check in report["verification"].items():
         print(f"{LABELS[key]} — {STATUS[check['status']]}. {' '.join(check['reasons'])}")
+    if report["deadline_changes"]["status"] != "none":
+        print("IMPORTANT —", describe(report["deadline_changes"]))
+        for change in report["deadline_changes"]["changes"]:
+            print(f"  {change['value']} — {Path(change['source']).name}, p. {change['page']}")
+    if moved := describe_history(report["ted_history"]):
+        print("OFFICIAL —", moved)
     print("Source examples")
     summary = report["deadline_summary"]
     if summary["status"] == "ted_only":

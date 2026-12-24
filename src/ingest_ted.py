@@ -1,6 +1,6 @@
-"""Command launcher. See src/tender_ai/ingestion/ingest_ted.py for the implementation."""
+"""Compatibility launcher for tender.py ingest."""
 
-from tender_ai.ingestion.ingest_ted import main
+from tender_ai.cli import run
 
 if __name__ == "__main__":
-    main()
+    run("ingest")
