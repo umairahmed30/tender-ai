@@ -1,4 +1,4 @@
-name: Python checks
+name: Checks
 on:
   pull_request:
     branches: [develop, master, production, main]
@@ -7,8 +7,11 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
+  backend:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,6 +20,25 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt ruff==0.14.10
-      - run: ruff check src tests test_ted.py
-      - run: ruff format --check src tests test_ted.py
-      - run: python -m unittest discover -s tests -v
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: python -m unittest discover -s tests
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

@@ -1,0 +1,647 @@
+[
+  {
+    "tender_id": "886708-2026",
+    "title": "Italia – Servizi di elaborazione dati – GARA EUROPEA A PROCEDURA APERTA PER AFFIDAMENTO DEL SERVIZIO DI GESTIONE DEL PROCEDIMENTO SANZIONATORIO AMMINISTRATIVO ALLE NORME DEL CODICE DELLA STRADA E DI OGNI ALTRA NORMATIVA NAZIONALE E LOCALE DI COMPETENZA DELLA POLIZIA LOCALE, SERVIZI DI STAMPA, FORNITURA DI MODULISTICA E SUPPORTO NELLA GESTIONE DEI PROCEDIMENTI CONTENZIOSI, COMPRESO IL SERVIZIO ACCESSORIO DI NOTIFICA",
+    "buyer": "SPERLONGA",
+    "requirements": {
+      "turnover": [
+        "1793500",
+        12
+      ],
+      "similar_work": [
+        "3 contracts",
+        12
+      ],
+      "penalty_rate": [
+        "€200",
+        9
+      ],
+      "penalty_cap": [
+        "10%",
+        9
+      ]
+    },
+    "expected": {
+      "deadline": [
+        "2026-12-21 12:00",
+        4
+      ],
+      "contract_value": [
+        "3945700.00",
+        3
+      ],
+      "cpv": [
+        "72322000-8",
+        2
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/886708-2026/disciplinare-di-gara-signed.pdf",
+      "similar_work": "data/docs/886708-2026/disciplinare-di-gara-signed.pdf",
+      "penalty_rate": "data/docs/886708-2026/capitolato-speciale-d-appalto.pdf",
+      "penalty_cap": "data/docs/886708-2026/capitolato-speciale-d-appalto.pdf",
+      "deadline": "data/docs/886708-2026/attachments/eb60aaed8a26fc1f/bando-signed.pdf",
+      "contract_value": "data/docs/886708-2026/attachments/eb60aaed8a26fc1f/bando-signed.pdf",
+      "cpv": "data/docs/886708-2026/attachments/eb60aaed8a26fc1f/bando-signed.pdf"
+    },
+    "quotes": {
+      "turnover": "almeno pari € 1.793.500,00 IVA esclusa",
+      "similar_work": "almeno n. 3 (tre) servizi analoghi a quello oggetto dell’affidamento, svolti a favore di Enti locali (Comuni)",
+      "penalty_rate": "Tardiva attivazione del servizio € 200,00 per ciascun ritardo",
+      "penalty_cap": "L'importo complessivo delle penali per ritardato adempimento non può superare il 10%",
+      "deadline": "Termine per il ricevimento delle offerte 21.12.2026 ore 12:00",
+      "contract_value": "Valore globale stimato: € 3.945.700,00",
+      "cpv": "Codice CPV principale: 72322000-8"
+    },
+    "quotes_en": {
+      "turnover": "at least € 1,793,500.00 excluding VAT",
+      "similar_work": "at least 3 (three) services similar to the one being awarded, for local authorities (municipalities)",
+      "penalty_rate": "Late start of the service € 200.00 for each delay",
+      "penalty_cap": "The total penalties for late performance cannot exceed 10%",
+      "deadline": "Deadline for receiving offers 21.12.2026, 12:00",
+      "contract_value": "Estimated total value: € 3,945,700.00",
+      "cpv": "Main CPV code: 72322000-8"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "887597-2026",
+    "title": "Italia – Sistemi diagnostici – PROCEDURA APERTA FINALIZZATA ALL’AFFIDAMENTO QUINQUENNALE DELLA FORNITURA IN SERVICE DI SISTEMI MACCHINA REAGENTI NECESSARI ALLA UOC MICROBIOLOGIA E VIROLOGIA DELL’ASL ROMA 1",
+    "buyer": "ASL Roma 1",
+    "requirements": {
+      "turnover": [
+        "x1",
+        14
+      ],
+      "similar_work": [
+        "none",
+        14
+      ],
+      "penalty_rate": [
+        "0.8‰",
+        19
+      ],
+      "penalty_cap": [
+        "10%",
+        20
+      ]
+    },
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "10960950.00",
+        8
+      ],
+      "cpv": [
+        "33124110-9",
+        7
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/887597-2026/buyer-f977d5ce2026fe08.pdf",
+      "similar_work": "data/docs/887597-2026/buyer-f977d5ce2026fe08.pdf",
+      "penalty_rate": "data/docs/887597-2026/buyer-b74d9382957174ef.pdf",
+      "penalty_cap": "data/docs/887597-2026/buyer-b74d9382957174ef.pdf",
+      "contract_value": "data/docs/887597-2026/buyer-f977d5ce2026fe08.pdf",
+      "cpv": "data/docs/887597-2026/buyer-f977d5ce2026fe08.pdf"
+    },
+    "quotes": {
+      "turnover": "almeno pari al valore annuale IVA esclusa del Lotto a cui si intende partecipare",
+      "similar_work": "Requisiti di capacità tecnica professionale Non richiesti",
+      "penalty_rate": "in caso di ritardo della consegna delle forniture penale fissate pari al 0,8 per mille per ogni giorno di ritardo",
+      "penalty_cap": "potrà applicare le penali nella misura massima del 10 % del valore del contratto",
+      "contract_value": "è pari a: 10.960.950,00",
+      "cpv": "33124110-9"
+    },
+    "quotes_en": {
+      "turnover": "at least equal to the yearly value, excluding VAT, of the lot bid for",
+      "similar_work": "Technical and professional capacity requirements: not required",
+      "penalty_rate": "for late delivery of the supplies, a penalty of 0.8‰ for each day of delay",
+      "penalty_cap": "may apply penalties up to a maximum of 10% of the contract value",
+      "contract_value": "is: 10,960,950.00",
+      "cpv": "CPV code 33124110-9"
+    },
+    "unclear": {
+      "turnover": "\"Yearly value of the lot\" is not the full contract value"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "889934-2026",
+    "title": "Italia – Lavori di costruzione di edifici religiosi – SUA p/c di Arcidiocesi di Modena-Nonantola: progetto di restauro con miglioramento sismico della chiesa di San Felice Vescovo Martire",
+    "buyer": "PROVINCIA DI MODENA",
+    "requirements": {
+      "turnover": null,
+      "similar_work": null,
+      "penalty_rate": null,
+      "penalty_cap": null
+    },
+    "expected": {
+      "deadline": [
+        "2027-01-28 12:00",
+        1
+      ],
+      "contract_value": [
+        "7815811.36",
+        7
+      ],
+      "cpv": [
+        "45212360",
+        5
+      ]
+    },
+    "files": {
+      "deadline": "data/docs/889934-2026/buyer-c543785ebd6a0a11.pdf",
+      "contract_value": "data/docs/889934-2026/buyer-c543785ebd6a0a11.pdf",
+      "cpv": "data/docs/889934-2026/buyer-c543785ebd6a0a11.pdf"
+    },
+    "quotes": {
+      "deadline": "Termine presentazione offerte 28 gennaio 2027 alle ore 12.00",
+      "contract_value": "Importo complessivo 6.513.176,13 1.302.635,23 7.815.811,36",
+      "cpv": "CPV : 45212360"
+    },
+    "quotes_en": {
+      "deadline": "Deadline for submitting offers 28 January 2027 at 12.00",
+      "contract_value": "Total amount 6,513,176.13; 1,302,635.23; 7,815,811.36 (works, option, total)",
+      "cpv": "CPV: 45212360"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "890395-2026",
+    "title": "Italia – Servizi di mensa – SERVIZIO SOSTITUTIVO DI MENSA (MENSA DIFFUSA)",
+    "buyer": "AZIENDA USL DELLA ROMAGNA",
+    "requirements": {
+      "turnover": [
+        "none",
+        16
+      ],
+      "similar_work": [
+        "2 contracts",
+        16
+      ],
+      "penalty_rate": [
+        "0.5‰",
+        10
+      ],
+      "penalty_cap": [
+        "10%",
+        11
+      ]
+    },
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "144840990.00",
+        12
+      ],
+      "cpv": [
+        "55510000-8",
+        9
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/890395-2026/buyer-fff1bf312c16b785.pdf",
+      "similar_work": "data/docs/890395-2026/buyer-fff1bf312c16b785.pdf",
+      "penalty_rate": "data/docs/890395-2026/buyer-dd4aef8f5ec6a284.pdf",
+      "penalty_cap": "data/docs/890395-2026/buyer-dd4aef8f5ec6a284.pdf",
+      "contract_value": "data/docs/890395-2026/buyer-fff1bf312c16b785.pdf",
+      "cpv": "data/docs/890395-2026/buyer-fff1bf312c16b785.pdf"
+    },
+    "quotes": {
+      "turnover": "6.2. REQUISITI DI CAPACITÀ ECONOMICA E FINANZIARIA Non applicabile",
+      "similar_work": "almeno n. 2 servizi analoghi a quello oggetto della presente procedura",
+      "penalty_rate": "Importo penale fino ad un massimo dello 0,5 per mille",
+      "penalty_cap": "Qualora il totale delle penali superi il 10% del valore del contratto",
+      "contract_value": "Il valore globale stimato dell’appalto è pari ad € 144.840.990,00",
+      "cpv": "55510000-8"
+    },
+    "quotes_en": {
+      "turnover": "6.2. ECONOMIC AND FINANCIAL CAPACITY REQUIREMENTS Not applicable",
+      "similar_work": "at least 2 services similar to the one in this tender",
+      "penalty_rate": "Penalty amount up to a maximum of 0.5‰",
+      "penalty_cap": "If the total of the penalties exceeds 10% of the contract value",
+      "contract_value": "The estimated total value of the contract is € 144,840,990.00",
+      "cpv": "CPV code 55510000-8"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "890409-2026",
+    "title": "Italia – Servizi di gestione bar – Concessione bar ospedale Porretta",
+    "buyer": "AZIENDA USL DI BOLOGNA",
+    "requirements": {
+      "turnover": [
+        "none",
+        14
+      ],
+      "similar_work": [
+        "none",
+        14
+      ],
+      "penalty_rate": [
+        "€250 or €100",
+        6
+      ],
+      "penalty_cap": [
+        "10%",
+        7
+      ]
+    },
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "1396395.00",
+        11
+      ],
+      "cpv": null
+    },
+    "files": {
+      "turnover": "data/docs/890409-2026/buyer-7525ac887ec7e10c.pdf",
+      "similar_work": "data/docs/890409-2026/buyer-7525ac887ec7e10c.pdf",
+      "penalty_cap": "data/docs/890409-2026/buyer-b9f896d2900d6a5b.pdf",
+      "contract_value": "data/docs/890409-2026/buyer-7525ac887ec7e10c.pdf",
+      "penalty_rate": "data/docs/890409-2026/buyer-b9f896d2900d6a5b.pdf"
+    },
+    "quotes": {
+      "turnover": "La presente procedura di gara non prevede il possesso di requisiti di capacità economica e finanziaria",
+      "similar_work": "La presente procedura di gara non prevede il possesso di requisiti di capacità tecnica e professionale",
+      "penalty_cap": "non possono comunque superare, complessivamente, il 10 per cento",
+      "contract_value": "è pari ad € 1.396.395,00",
+      "penalty_rate": "€ 250,00 per ogni giorno di ritardo sulla data prevista di inizio del servizio"
+    },
+    "quotes_en": {
+      "turnover": "This tender requires no economic or financial capacity",
+      "similar_work": "This tender requires no technical or professional capacity",
+      "penalty_cap": "can never exceed 10 per cent in total",
+      "contract_value": "is € 1,396,395.00",
+      "penalty_rate": "€ 250.00 for each day of delay on the planned start date of the service"
+    },
+    "unclear": {
+      "penalty_rate": "Penalties have several levels; € 100.00 a day also applies when staff are missing"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "891671-2026",
+    "title": "Italia – Servizi di lettura contatori – SERVIZIO DI RILEVAMENTO DI FOTOLETTURE E DI LETTURE WALK BY/DRIVE BY DI CONTATORI DI ACQUA POTABILE DEGLI UTENTI DI PAVIA ACQUE S.C.A R.L.",
+    "buyer": "Pavia Acque S.C.A R.L.",
+    "requirements": {
+      "turnover": null,
+      "similar_work": [
+        "stated",
+        7
+      ],
+      "penalty_rate": [
+        "€5",
+        16
+      ],
+      "penalty_cap": [
+        "10%",
+        16
+      ]
+    },
+    "expected": {
+      "deadline": [
+        "2027-02-01 12:00",
+        12
+      ],
+      "contract_value": [
+        "1472279.90",
+        3
+      ],
+      "cpv": [
+        "65500000-8",
+        1
+      ]
+    },
+    "files": {
+      "similar_work": "data/docs/891671-2026/buyer-90d4b487ca2fcd7f.pdf",
+      "penalty_rate": "data/docs/891671-2026/buyer-ad2f2318f92520e8.pdf",
+      "penalty_cap": "data/docs/891671-2026/buyer-ad2f2318f92520e8.pdf",
+      "deadline": "data/docs/891671-2026/buyer-90d4b487ca2fcd7f.pdf",
+      "contract_value": "data/docs/891671-2026/buyer-90d4b487ca2fcd7f.pdf",
+      "cpv": "data/docs/891671-2026/buyer-90d4b487ca2fcd7f.pdf"
+    },
+    "quotes": {
+      "similar_work": "servizi di \"lettura dei contatori acqua\" per un quantitativo minimo pari a",
+      "penalty_rate": "effettuati presso utenti finali dotati € 5,00 di misuratore tradizionale",
+      "penalty_cap": "La somma delle penali non potrà comunque superare il 10% dell'importo contrattuale",
+      "deadline": "entro il termine perentorio del giorno 01.02.2027 ore 12.00",
+      "contract_value": "è pari ad euro 1.472.279,90",
+      "cpv": "CPV:65500000-8"
+    },
+    "quotes_en": {
+      "similar_work": "\"water meter reading\" services for a minimum quantity of",
+      "penalty_rate": "made at end users with € 5.00 a traditional meter",
+      "penalty_cap": "The sum of the penalties can never exceed 10% of the contract amount",
+      "deadline": "by the strict deadline of 01.02.2027, 12.00",
+      "contract_value": "is € 1,472,279.90",
+      "cpv": "CPV: 65500000-8"
+    },
+    "unclear": {
+      "penalty_rate": "The page is a table whose columns are mixed; the amount is per failed reading, not per day"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "891751-2026",
+    "title": "Italia – Biciclette – PROCEDURA APERTA, SOPRA SOGLIA COMUNITARIA, PER L’AFFIDAMENTO IN APPALTO DELL’INSTALLAZIONE DI NUOVE STAZIONI DI BICICLETTE (CICLOPOSTEGGI) NEI COMUNI DEL PARCO, IN FAVORE DELL’ENTE “PARCO NAZIONALE GRAN PARADISO” DA ESPLETARSI TRAMITE “ACEA PINEROLESE INDUSTRIALE S.P.A.”",
+    "buyer": "ENTE PARCO NAZIONALE GRAN PARADISO",
+    "requirements": {
+      "turnover": null,
+      "similar_work": null,
+      "penalty_rate": null,
+      "penalty_cap": null
+    },
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "812380.53",
+        1
+      ],
+      "cpv": [
+        "34430000-0",
+        1
+      ]
+    },
+    "files": {
+      "contract_value": "data/docs/891751-2026/buyer-4346607f00260952.pdf",
+      "cpv": "data/docs/891751-2026/buyer-4346607f00260952.pdf"
+    },
+    "quotes": {
+      "contract_value": "Importo complessivo 812.380,53",
+      "cpv": "34430000-0"
+    },
+    "quotes_en": {
+      "contract_value": "Total amount 812,380.53",
+      "cpv": "CPV code 34430000-0"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "892997-2026",
+    "title": "Italia – Dispositivi e prodotti medici vari – PROCEDURA APERTA FINALIZZATA ALL’AFFIDAMENTO TRIENNALE DELLA FORNITURA DI RETI CHIRURGICHE",
+    "buyer": "ASL Roma 1",
+    "requirements": {
+      "turnover": [
+        "none",
+        13
+      ],
+      "similar_work": [
+        "none",
+        13
+      ],
+      "penalty_rate": null,
+      "penalty_cap": [
+        "10%",
+        15
+      ]
+    },
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "605200.00",
+        8
+      ],
+      "cpv": [
+        "33190000-8",
+        4
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/892997-2026/buyer-028660a910db236d.pdf",
+      "similar_work": "data/docs/892997-2026/buyer-028660a910db236d.pdf",
+      "penalty_cap": "data/docs/892997-2026/buyer-2fbd085dc072de83.pdf",
+      "contract_value": "data/docs/892997-2026/buyer-028660a910db236d.pdf",
+      "cpv": "data/docs/892997-2026/buyer-028660a910db236d.pdf"
+    },
+    "quotes": {
+      "turnover": "7.1 REQUISITI DI CAPACITÀ ECONOMICO FINANZIARIA Non richiesti",
+      "similar_work": "7.2 REQUISITI DI CAPACITÀ TECNICA PROFESSIONALE Non richiesti",
+      "penalty_cap": "potrà applicare le penali nella misura massima del 10% del valore",
+      "contract_value": "€ 453.900,00 € 151.300,00 € 605.200,00",
+      "cpv": "CPV: 33190000-8"
+    },
+    "quotes_en": {
+      "turnover": "7.1 ECONOMIC AND FINANCIAL CAPACITY REQUIREMENTS Not required",
+      "similar_work": "7.2 TECHNICAL AND PROFESSIONAL CAPACITY REQUIREMENTS Not required",
+      "penalty_cap": "may apply penalties up to a maximum of 10% of the value",
+      "contract_value": "€ 453,900.00, € 151,300.00, € 605,200.00 (three years, renewal, total)",
+      "cpv": "CPV: 33190000-8"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "893846-2026",
+    "title": "Italia – Servizi di riparazione e manutenzione di attrezzature mediche – FORNITURA DI N.1 LASER COMPRENSIVO DI UN’ULTERIORE APPARECCHIATURA DI BACKUP PER ENUCLEAZIONE E/O VAPORIZZAZIONE DELLA PROSTATA, PER TRATTAMENTO DELLA CALCOLOSI ENDOSCOPICA URETERALE, RENALE E VESCICA",
+    "buyer": "A.O. Sant'Andrea",
+    "requirements": {
+      "turnover": [
+        "x2",
+        11
+      ],
+      "similar_work": [
+        "232991.94",
+        12
+      ],
+      "penalty_rate": [
+        "1‰",
+        8
+      ],
+      "penalty_cap": [
+        "10%",
+        8
+      ]
+    },
+    "expected": {
+      "deadline": null,
+      "contract_value": [
+        "773975.82",
+        8
+      ],
+      "cpv": null
+    },
+    "files": {
+      "turnover": "data/docs/893846-2026/buyer-b8cd7811b3bf180f.pdf",
+      "similar_work": "data/docs/893846-2026/buyer-b8cd7811b3bf180f.pdf",
+      "penalty_rate": "data/docs/893846-2026/buyer-b21c14a3247ba214.pdf",
+      "penalty_cap": "data/docs/893846-2026/buyer-b21c14a3247ba214.pdf",
+      "contract_value": "data/docs/893846-2026/buyer-b8cd7811b3bf180f.pdf"
+    },
+    "quotes": {
+      "turnover": "almeno pari al doppio dell’importo annuale a base d’asta",
+      "similar_work": "Un elenco delle forniture analoghe all’oggetto di gara effettuati negli ultimi 10 anni, di importo minimo pari a € 232.991,94",
+      "penalty_rate": "penale pari all’uno per mille dell’importo di aggiudicazione per ogni giorno di ritardo",
+      "penalty_cap": "per un importo complessivo fino ad un massimo del 10%",
+      "contract_value": "Il valore globale stimato dell’appalto è pari ad € 773.975,82"
+    },
+    "quotes_en": {
+      "turnover": "at least twice the yearly starting amount",
+      "similar_work": "A list of supplies similar to the tendered ones, made in the last 10 years, for a minimum of € 232,991.94",
+      "penalty_rate": "penalty of one per thousand of the award amount for each day of delay",
+      "penalty_cap": "for a total amount of up to 10%",
+      "contract_value": "The estimated total value of the contract is € 773,975.82"
+    },
+    "unclear": {
+      "turnover": "Twice the yearly amount, not twice the full contract value"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "898477-2026",
+    "title": "Italia – Pacchetti software IT – Procedura aperta per l’appalto relativo alla fornitura triennale di soluzioni software Microsoft e servizi connessi, per la CRUI/Università italiane",
+    "buyer": "CRUI - Conferenza dei Rettori delle Università italiane",
+    "requirements": {
+      "turnover": [
+        "20000000",
+        14
+      ],
+      "similar_work": null,
+      "penalty_rate": null,
+      "penalty_cap": null
+    },
+    "expected": {
+      "deadline": null,
+      "contract_value": null,
+      "cpv": [
+        "48517000-5",
+        1
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/898477-2026/buyer-97245305435cd971.docx",
+      "cpv": "data/docs/898477-2026/buyer-524c67110653ca4e.xml"
+    },
+    "quotes": {
+      "turnover": "un fatturato globale non inferiore a €. 20.000.000,00",
+      "cpv": "48517000-5"
+    },
+    "quotes_en": {
+      "turnover": "a total turnover of not less than € 20,000,000.00",
+      "cpv": "CPV code 48517000-5"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "898565-2026",
+    "title": "Italia – Servizi di mensa – PROCEDURA APERTA PER L&#8217;APPALTO DI SERVIZI DI REFEZIONE SCOLASTICA E USO DELLA CUCINA CENTRALIZZATA ANNO DI RIFERIMENTO 2027-2029 CON POSSIBILITA&#8217; DI PROROGA PER ULTERIORI TRE ANNI &#8211; COMUNE DI MENFI.",
+    "buyer": "Comune di Menfi",
+    "requirements": {
+      "turnover": [
+        "505521",
+        12
+      ],
+      "similar_work": [
+        "300000",
+        12
+      ],
+      "penalty_rate": [
+        "0.5‰",
+        40
+      ],
+      "penalty_cap": [
+        "10%",
+        40
+      ]
+    },
+    "expected": {
+      "deadline": [
+        "2027-01-25 10:00",
+        3
+      ],
+      "contract_value": [
+        "1032102.00",
+        8
+      ],
+      "cpv": [
+        "55510000-8",
+        2
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/898565-2026/prot-par-0024949-del-21-12-2026-allegato-disciplinare-di-gara-refezione-scolastica-menfi-signed.pdf",
+      "similar_work": "data/docs/898565-2026/prot-par-0024949-del-21-12-2026-allegato-disciplinare-di-gara-refezione-scolastica-menfi-signed.pdf",
+      "penalty_rate": "data/docs/898565-2026/prot-par-0024949-del-21-12-2026-allegato-capitolato-speciale-refezione-scolastica-menfi-signed.pdf",
+      "penalty_cap": "data/docs/898565-2026/prot-par-0024949-del-21-12-2026-allegato-capitolato-speciale-refezione-scolastica-menfi-signed.pdf",
+      "deadline": "data/docs/898565-2026/attachments/59227c857e551bec/prot-par-0024949-del-21-12-2026-documento-ok-bando-refezione-scolastica-menfi-signed.pdf",
+      "contract_value": "data/docs/898565-2026/prot-par-0024949-del-21-12-2026-allegato-disciplinare-di-gara-refezione-scolastica-menfi-signed.pdf",
+      "cpv": "data/docs/898565-2026/attachments/59227c857e551bec/prot-par-0024949-del-21-12-2026-documento-ok-bando-refezione-scolastica-menfi-signed.pdf"
+    },
+    "quotes": {
+      "turnover": "non inferiore a € 505.521,00, al netto dell’IVA",
+      "similar_work": "per un importo complessivo non inferiore a € 300.000,00",
+      "penalty_rate": "si applica una penale giornaliera pari allo 0,5 per mille dell’ammontare netto contrattuale",
+      "penalty_cap": "Le penali per ritardo non possono comunque superare complessivamente il 10 per cento dell’ammontare netto contrattuale",
+      "deadline": "Termine per il ricevimento delle offerte 25.01.2027 ore 10:00",
+      "contract_value": "€ 1.032.102,00 al netto IVA",
+      "cpv": "Codice CPV principale: 55510000-8"
+    },
+    "quotes_en": {
+      "turnover": "not less than € 505,521.00, net of VAT",
+      "similar_work": "for a total amount of not less than € 300,000.00",
+      "penalty_rate": "a daily penalty of 0.5‰ of the net contract amount is applied",
+      "penalty_cap": "Penalties for delay can never exceed 10 per cent of the net contract amount in total",
+      "deadline": "Deadline for receiving offers 25.01.2027, 10:00",
+      "contract_value": "€ 1,032,102.00 net of VAT",
+      "cpv": "Main CPV code: 55510000-8"
+    },
+    "status": "draft"
+  },
+  {
+    "tender_id": "899212-2026",
+    "title": "Italia – Servizi architettonici, di costruzione, ingegneria e ispezione – GARA EUROPEA A PROCEDURA APERTA PER L'AFFIDAMENTO DI SERVIZI DI INGEGNERIA E ARCHITETTURA PFTE, PE, CSP E ALTRI SERVIZI - INTERVENTO DI MESSA IN SICUREZZA A RISCHIO IDROGEOLOGICO FRAZIONE LA FONTE, CANALA, LARUCCIA, STRADE RURALI",
+    "buyer": "Unione Montana dei Comuni del Sangro",
+    "requirements": {
+      "turnover": [
+        "x1",
+        12
+      ],
+      "similar_work": [
+        "x1",
+        11
+      ],
+      "penalty_rate": null,
+      "penalty_cap": null
+    },
+    "expected": {
+      "deadline": [
+        "2027-01-11 12:00",
+        17
+      ],
+      "contract_value": [
+        "345733.01 or 345730.01",
+        5
+      ],
+      "cpv": [
+        "71221000-3",
+        3
+      ]
+    },
+    "files": {
+      "turnover": "data/docs/899212-2026/disciplinare-gara-la-fonte-signed.pdf",
+      "similar_work": "data/docs/899212-2026/disciplinare-gara-la-fonte-signed.pdf",
+      "deadline": "data/docs/899212-2026/disciplinare-gara-la-fonte-signed.pdf",
+      "contract_value": "data/docs/899212-2026/disciplinare-gara-la-fonte-signed.pdf",
+      "cpv": "data/docs/899212-2026/attachments/6b498a2d33f99c99/bando-la-fonte-signed.pdf"
+    },
+    "quotes": {
+      "turnover": "antecedenti la pubblicazione del bando, pari al valore stimato dell'appalto",
+      "similar_work": "l'importo complessivo dei lavori deve essere almeno pari a 1 volta l'importo stimato",
+      "deadline": "entro e non oltre le ore 12:00 del giorno 11/01/2027",
+      "contract_value": "è pari a € 345.733,01",
+      "cpv": "71221000-3"
+    },
+    "quotes_en": {
+      "turnover": "before the notice was published, equal to the estimated contract value",
+      "similar_work": "the total amount of the works must be at least 1 time the estimated amount",
+      "deadline": "no later than 12:00 on 11/01/2027",
+      "contract_value": "is € 345,733.01",
+      "cpv": "CPV code 71221000-3"
+    },
+    "unclear": {
+      "similar_work": "\"Lavori\" here means the works designed, not the design fee"
+    },
+    "status": "draft"
+  }
+]
