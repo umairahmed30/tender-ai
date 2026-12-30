@@ -102,6 +102,7 @@ def run_tender(db, tender_id, *, client=None, encoder=None):
 
 
 def save_audit(result, folder=None):
+    """Keep everything about one tender in a file, so that a person can see how each answer came about."""
     folder = Path(folder or AUDIT)
     folder.mkdir(parents=True, exist_ok=True)
     file = folder / f"{result['tender_id']}.json"

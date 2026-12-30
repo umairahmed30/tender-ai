@@ -16,7 +16,7 @@ from pathlib import Path
 
 from tender_ai.database.notices import buyer_files, latest_deadlines, repeated, rome_now
 from tender_ai.database.pages import read_pages
-from tender_ai.extraction.requirements import pages_key
+from tender_ai.extraction.requirements import cached_requirements, pages_key
 from tender_ai.extraction.saved_rules import load_rules, try_save_rules
 from tender_ai.matching.eligibility import eligibility_signal
 from tender_ai.matching.services import (
@@ -358,7 +358,7 @@ def evaluate_notice(tender, profile, pages=(), today=None):
         cpv_signal(profile, tender),
         region_signal(profile, tender, title, buyer, notice),
         turnover_signal(profile, pages, tender.get("publication_date")),
-        eligibility_signal(pages, profile),
+        eligibility_signal(pages, profile, today_text),
         deadline_signal(notice, today_text),
     ]
     for signal in signals:
@@ -427,12 +427,15 @@ def read_notices(path):
     }
 
 
-def evaluate_database(db, profile, *, tender_id=None, today=None, pages=None, read_rejected=True):
+def evaluate_database(
+    db, profile, *, tender_id=None, today=None, pages=None, read_rejected=True, with_rules=False
+):
     """Evaluate stored tenders and return results sorted by priority and score.
 
     Reading documents is slow. With ``read_rejected=False`` they are read only for
     tenders in the company's line of work: use it when rejected ones are not shown,
     because their document signals are then not filled in. Decisions stay the same.
+    ``with_rules`` adds the rules found in the documents and the CPV codes.
     """
     validate_profile(profile)
     columns = {row[1] for row in db.execute("PRAGMA table_info(tenders)")}
@@ -487,7 +490,11 @@ def evaluate_database(db, profile, *, tender_id=None, today=None, pages=None, re
                 text = read_pages(db, tid)
                 if text and saved.get(tid) != pages_key(text):
                     unsaved[tid] = text
-        results.append(evaluate_notice(tender, profile, text, today))
+        result = evaluate_notice(tender, profile, text, today)
+        if with_rules:
+            result["rules"] = cached_requirements(text) if text else []
+            result["codes"] = notice_cpvs(tender)
+        results.append(result)
     try_save_rules(db, unsaved)
     results.sort(
         key=lambda item: (

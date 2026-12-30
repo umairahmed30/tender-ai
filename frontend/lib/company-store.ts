@@ -36,6 +36,7 @@ function current(): CompanyState {
   return state;
 }
 
+/** Change the form or the results, and tell every component that shows them. */
 export function updateCompany(change: Partial<CompanyState>): void {
   state = { ...current(), ...change };
   try {
@@ -52,4 +53,5 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/** The form and the results. On the server both are empty, because the browser keeps them. */
 export const useCompany = () => useSyncExternalStore(subscribe, current, () => START);

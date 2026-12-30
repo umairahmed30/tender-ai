@@ -54,6 +54,68 @@ class CompanyTests(unittest.TestCase):
                 (tender_id, tender_id, json.dumps(notice), json.dumps(steps)),
             )
 
+    def ids(self, **query):
+        response = self.client.get("/tenders", params=query)
+        self.assertEqual(response.status_code, 200, response.text)
+        return [item["tender_id"] for item in response.json()["items"]]
+
+    def test_the_list_shows_and_sorts_by_fit(self):
+        self.tender("2-2026", "Fornitura di sedie", day(5))
+        self.tender("3-2026", "Servizio di pulizia scuole", day(10))
+        self.tender("4-2026", "Pulizia di ieri", day(-1))
+        company = self.add()
+        items = self.client.get("/tenders", params={"company": company, "sort": "fit"}).json()["items"]
+        # The best ones first, and among equal ones the closest deadline.
+        self.assertEqual([i["tender_id"] for i in items], ["3-2026", "1-2026", "2-2026", "4-2026"])
+        self.assertEqual(
+            [i["fit"]["decision"] for i in items], ["shortlist", "shortlist", "reject", "expired"]
+        )
+        self.assertGreater(items[0]["fit"]["score"], items[2]["fit"]["score"])
+        self.assertEqual(self.ids(company=company, fitting=True, sort="deadline"), ["3-2026", "1-2026"])
+        self.assertIsNone(self.client.get("/tenders").json()["items"][0]["fit"])
+        # The page of one tender says the same as the list.
+        for item in items:
+            url = f"/tenders/{item['tender_id']}"
+            one = self.client.get(url, params={"company": company}).json()["fit"]
+            self.assertEqual(one, item["fit"])
+        self.assertIsNone(self.client.get(url).json()["fit"])
+        self.assertEqual(self.client.get(url, params={"company": 99}).status_code, 422)
+        self.assertEqual(self.client.get("/tenders?sort=fit").status_code, 422)
+        self.assertEqual(self.client.get("/tenders?company=99").status_code, 404)
+
+    def test_the_home_page_counts_what_closes(self):
+        for number, (days, cpv) in enumerate(
+            [(0, "45"), (3, "33"), (3, "90"), (9, "45"), (40, "45"), (-1, "45")]
+        ):
+            tender = f"{number + 2}-2026"
+            closing = day(days)[:10] + " 23:59"
+            self.tender(tender, "Gara", closing)
+            with database() as db:
+                db.execute("UPDATE tenders SET cpv_codes=? WHERE tender_id=?", (f'["{cpv}000000"]', tender))
+        found = self.client.get("/today").json()
+        self.assertEqual((found["open"], found["week"], len(found["days"])), (6, 3, 14))
+        self.assertEqual(
+            found["days"][0], {"day": day(0)[:10], "total": 1, "works": 1, "services": 0, "supplies": 0}
+        )
+        third = found["days"][3]
+        self.assertEqual((third["total"], third["services"], third["supplies"]), (2, 1, 1))
+        # A column of the chart opens a list with the same number of tenders.
+        self.assertEqual(
+            sorted(self.ids(closes_from=third["day"], closes_until=third["day"])), ["3-2026", "4-2026"]
+        )
+
+    def test_fit_follows_a_changed_company_and_new_tenders(self):
+        company = self.add()
+        self.assertEqual(self.ids(company=company, fitting=True), ["1-2026"])
+        with patch("tender_ai.services.fit.evaluate_database") as evaluate:
+            self.ids(company=company, fitting=True)
+            evaluate.assert_not_called()  # Nothing changed, so the kept result is used.
+        self.tender("2-2026", "Fornitura di sedie", day(5))
+        self.client.put(f"/companies/{company}", json={"profile": profile("Rossi", "sedie")})
+        self.assertEqual(self.ids(company=company, fitting=True), ["2-2026"])
+        self.tender("3-2026", "Altre sedie", day(6))
+        self.assertEqual(sorted(self.ids(company=company, fitting=True)), ["2-2026", "3-2026"])
+
     def add(self, *args):
         response = self.client.post("/companies", json={"profile": profile(*args)})
         self.assertEqual(response.status_code, 201, response.text)

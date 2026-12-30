@@ -2,6 +2,9 @@ import { expect, it } from "vitest";
 
 import { describeChange, describeNews, newestChange } from "@/lib/news";
 import type { Alert, Change } from "@/lib/types";
+import { TRANSLATORS } from "@/lib/i18n/translate";
+
+const en = TRANSLATORS.en;
 
 const change = (kind: Change["kind"], found_at = "2026-12-28 08:00"): Change => ({
   kind,
@@ -29,14 +32,14 @@ it("counts unread tenders by what happened", () => {
     alert([change("deadline"), change("documents")]),
     alert([change("new")], true),
   ];
-  expect(describeNews(alerts)).toBe("1 new tender (0 good fits), 1 deadline moved, 1 got new documents");
-  expect(describeNews([alert([change("new")]), alert([change("new")])])).toBe("2 new tenders (2 good fits)");
-  expect(describeNews([alert([change("new")], true)])).toBe("Nothing unread");
+  expect(describeNews(en, alerts)).toBe("1 new tender (0 good fits), 1 deadline moved, 1 got new documents");
+  expect(describeNews(en, [alert([change("new")]), alert([change("new")])])).toBe("2 new tenders (2 good fits)");
+  expect(describeNews(en, [alert([change("new")], true)])).toBe("Nothing unread");
 });
 
 it("says when a deadline moved", () => {
   const moved = { ...change("deadline"), before: "2027-01-08 12:00", after: "2027-01-20 16:00" };
-  expect(describeChange(moved, "review")).toBe("Deadline moved from 8 Jan 2027, 12:00 to 20 Jan 2027, 16:00");
+  expect(describeChange(en, moved, "review")).toBe("Deadline moved from 8 Jan 2027, 12:00 to 20 Jan 2027, 16:00");
 });
 
 it("finds the newest change", () => {

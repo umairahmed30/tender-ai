@@ -6,6 +6,7 @@ MAX_NAME = 60
 
 
 def create_activity(db):
+    """Create the table. Two triggers make the database itself refuse to change or delete an entry."""
     db.execute("""CREATE TABLE IF NOT EXISTS activity (
         id INTEGER PRIMARY KEY AUTOINCREMENT, tender_id TEXT NOT NULL, at TEXT NOT NULL,
         person TEXT NOT NULL DEFAULT '', action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '')""")

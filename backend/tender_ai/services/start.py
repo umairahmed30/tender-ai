@@ -66,6 +66,7 @@ def prepare(dev=False):
 
 
 def wait_for(address, process, name, seconds=60):
+    """Wait until a server answers. Raises Problem when it stops or takes too long."""
     limit = time.monotonic() + seconds
     while time.monotonic() < limit:
         if process.poll() is not None:
@@ -77,6 +78,7 @@ def wait_for(address, process, name, seconds=60):
 
 
 def stop(processes):
+    """Ask the servers to stop, and force those that do not within ten seconds."""
     for process in processes:
         if process.poll() is None:
             process.terminate()
@@ -88,6 +90,7 @@ def stop(processes):
 
 
 def start(dev=False, browser=True):
+    """Start both servers, wait until they answer and open the browser."""
     for address, name in ((API, "The Python server"), (WEB, "The web app")):
         if answers(address):
             raise Problem(

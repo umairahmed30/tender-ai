@@ -4,11 +4,14 @@ import json
 import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
+from html import unescape
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from tender_ai.core.config import ANAC_SITE
 from tender_ai.database.connection import database
+from tender_ai.database.kept import kept
 
 # Summary of the notice, written for tenders whose buyer files could not be collected.
 TED_FILE, ANAC_FILE = "ted-notice.txt", "anac-notice.txt"
@@ -128,6 +131,7 @@ def save_codes(db, tender_id, cigs):
 
 
 def saved_codes(db, tender_id):
+    """Return the CIG of each lot. The CIG is the code that names an Italian tender on every website."""
     try:
         rows = db.execute("SELECT cig FROM tender_codes WHERE tender_id=? ORDER BY rowid", (tender_id,))
     except sqlite3.OperationalError:
@@ -146,6 +150,7 @@ def official_notice(tender_id):
     return json.loads(row[0]) | {"cig": codes} if row else {}
 
 
+@kept
 def latest_deadlines(db):
     """Map each tender to the deadline dates in its newest official version."""
     try:
@@ -186,6 +191,7 @@ def add_files(db, tender_id, paths, *, status=None, keep_summary=False):
     return kept
 
 
+@lru_cache(maxsize=4096)
 def added_at(raw_path):
     """When a tender was saved here, in Italian time, from its response folder name."""
     match = re.search(r"(\d{8}T\d{6})\d*Z", raw_path or "")
@@ -205,6 +211,33 @@ def durations(notice):
     return list(dict.fromkeys(f"{n} {UNITS.get(unit, unit.lower())}" for n, unit in pairs))
 
 
+def notice_lots(notice):
+    """List the lots of an official notice, when it has several.
+
+    ANAC gives each lot with its own values. TED gives one list of titles, one of values and one of
+    deadlines, so these are only joined when each list has one entry for every lot.
+    """
+    if notice.get("lots"):
+        return notice["lots"] if len(notice["lots"]) > 1 else []
+    titles = [unescape(title) for title in values(notice.get("title-lot"))]
+    if len(titles) < 2:
+        return []
+    amounts = values(notice.get("estimated-value-lot"))
+    days = values(notice.get("deadline-receipt-tender-date-lot"))
+    times = values(notice.get("deadline-receipt-tender-time-lot"))
+    good = len(titles) == len(days) == len(times)
+    return [
+        dict(
+            title=title,
+            cig="",
+            value=str(amounts[index]) if len(amounts) == len(titles) else None,
+            deadline=f"{days[index][:10]} {times[index][:5]}" if good else None,
+        )
+        for index, title in enumerate(titles)
+    ]
+
+
+@kept
 def repeated(db):
     """Return tenders that repeat one saved earlier under another number.
 
@@ -240,6 +273,7 @@ def notice_page(tender_id, notice):
     return f"https://ted.europa.eu/it/notice/-/detail/{tender_id}"
 
 
+@kept
 def details(db):
     """Map each tender to the official facts shown in lists and on its page."""
     try:
@@ -262,9 +296,14 @@ def details(db):
             estimated_value=value,
             currency=currency,
             durations=durations(notice),
-            description=" ".join(values(notice.get("description-proc"))) or None,
-            requirements=list(dict.fromkeys(values(notice.get("selection-criterion-description-lot")))),
-            guarantee=list(dict.fromkeys(values(notice.get("guarantee-required-description-lot")))),
+            lots=notice_lots(notice),
+            description=unescape(" ".join(values(notice.get("description-proc")))) or None,
+            requirements=list(
+                dict.fromkeys(map(unescape, values(notice.get("selection-criterion-description-lot"))))
+            ),
+            guarantee=list(
+                dict.fromkeys(map(unescape, values(notice.get("guarantee-required-description-lot"))))
+            ),
             notice_url=notice_page(tender_id, notice),
             buyer_pages=[link for link in dict.fromkeys(links) if link.startswith(("https://", "http://"))],
         )

@@ -215,6 +215,7 @@ def _classify_attachment(name):
 
 
 def _package_files(entry, details, target, folder, headers, report):
+    """Yield the useful files of a buyer's ZIP package. It is only downloaded again when it changed."""
     name, url = entry["name"], entry["url"]
     # Extract only relevant files from the buyer's ZIP package.
     key = hashlib.sha256(url.encode()).hexdigest()[:16]
@@ -239,6 +240,7 @@ def _package_files(entry, details, target, folder, headers, report):
 
 
 def _write_manifest(manifest, page_url, entries, report):
+    """Write down every listed file, with what happened to it."""
     # Write the manifest atomically through a temporary file.
     saved = sum(e["status"] == "saved" for e in entries)
     temp = manifest.with_suffix("." + uuid4().hex + ".tmp")

@@ -3,7 +3,7 @@
 import json
 import unittest
 from copy import deepcopy
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -112,12 +112,17 @@ class AnacTests(unittest.TestCase):
     def answer(self, url, params, headers, timeout):
         self.asked.append(params)
         start = params["page"] * params["size"]
-        content = self.published[start : start + params["size"]]
+        first, last = (
+            datetime.strptime(params[f"dataPubblicazione{end}"], "%d/%m/%Y").date().isoformat()
+            for end in ("Start", "End")
+        )
+        published = [item for item in self.published if first <= item["dataPubblicazione"][:10] <= last]
+        content = published[start : start + params["size"]]
         reply = requests.Response()
         reply.status_code = 200
-        pages = -(-len(self.published) // params["size"])
+        pages = -(-len(published) // params["size"])
         reply._content = json.dumps(
-            {"content": deepcopy(content), "totalPages": pages, "totalElements": len(self.published)}
+            {"content": deepcopy(content), "totalPages": pages, "totalElements": len(published)}
         ).encode()
         return reply
 
@@ -126,7 +131,7 @@ class AnacTests(unittest.TestCase):
             return db.execute(f"SELECT {columns} FROM tenders ORDER BY rowid").fetchall()
 
     def test_a_notice_is_saved_like_one_from_ted(self):
-        self.assertEqual(anac.update(), {"new": ["BE7A69D232"], "moved": []})
+        self.assertEqual(anac.update(), {"new": ["BE7A69D232"], "moved": [], "complete": True})
         source, title, buyer, cpv, place, links, paths = self.rows(
             "source, title, buyer, cpv_codes, place_of_performance, doc_urls, local_paths"
         )[0]
@@ -187,7 +192,7 @@ class AnacTests(unittest.TestCase):
             entry("new", lots=[lot("BE00000001", "x")]),
         ]
         self.assertEqual(anac.update()["new"], ["BE00000001"])
-        self.assertEqual([params["page"] for params in self.asked], [0, 1, 2])
+        self.assertEqual([params["page"] for params in self.asked][:3], [0, 1, 2])
 
     def test_a_correction_moves_the_deadline(self):
         self.published = [entry(published=-3)]
@@ -195,18 +200,18 @@ class AnacTests(unittest.TestCase):
         # The newest notice comes first, and its first lot can be another one.
         changed = entry(published=-1, closing=45, lots=[lot("BE7A69E305", "Zona 2")])
         self.published = [changed, entry(published=-3)]
-        self.assertEqual(anac.update(), {"new": [], "moved": ["BE7A69D232"]})
+        self.assertEqual(anac.update(), {"new": [], "moved": ["BE7A69D232"], "complete": True})
         with database(read_only=True) as db:
             self.assertEqual(latest_deadlines(db), {"BE7A69D232": [day(45)]})
         with TestClient(create_app()) as client:
             tender = client.get("/tenders/BE7A69D232").json()
         self.assertEqual([step["published"] for step in tender["history"]], [day(-3), day(-1)])
         # Reading the same days again changes nothing.
-        self.assertEqual(anac.update(), {"new": [], "moved": []})
+        self.assertEqual(anac.update(), {"new": [], "moved": [], "complete": True})
         with TestClient(create_app()) as client:
             self.assertEqual(client.get("/tenders/BE7A69D232").json()["history"], tender["history"])
-        self.assertEqual(self.asked[0]["dataPubblicazioneStart"], f"{TODAY - timedelta(days=90):%d/%m/%Y}")
-        self.assertEqual(self.asked[-1]["dataPubblicazioneStart"], f"{TODAY - timedelta(days=10):%d/%m/%Y}")
+        self.assertEqual(self.asked[1]["dataPubblicazioneStart"], f"{TODAY - timedelta(days=90):%d/%m/%Y}")
+        self.assertEqual(self.asked[-1]["dataPubblicazioneStart"], f"{TODAY - timedelta(days=7):%d/%m/%Y}")
 
     def test_a_ted_notice_that_comes_later_is_not_shown_twice(self):
         anac.update()
@@ -284,7 +289,60 @@ class AnacTests(unittest.TestCase):
         signals = {signal["name"]: signal["status"] for signal in result["signals"]}
         self.assertEqual((signals["cpv"], signals["region"], signals["deadline"]), ("pass",) * 3)
 
-    def test_nothing_is_saved_when_a_page_fails_or_the_site_refuses(self):
+    def test_a_failure_keeps_the_finished_parts_and_the_next_run_goes_on(self):
+        newest = entry("changed", published=-3, closing=20, lots=[lot("BE00000002", "x")])
+        self.published = [
+            entry("old", published=-80, lots=[lot("BE00000001", "x")]),
+            entry("later", published=-10, lots=[lot("BE00000003", "x")]),
+            entry("changed", published=-20, closing=9, lots=[lot("BE00000002", "x")]),
+            newest,
+        ]
+        good, broken_day = self.answer, TODAY - timedelta(days=30)
+
+        def broken(session, url, params, **options):
+            first, last = (
+                datetime.strptime(params[f"dataPubblicazione{end}"], "%d/%m/%Y").date()
+                for end in ("Start", "End")
+            )
+            if first <= broken_day <= last:
+                raise requests.ReadTimeout
+            return good(url, params, **options)
+
+        with patch.object(anac.requests.Session, "get", broken), self.assertLogs(anac.logger, "WARNING"):
+            result = anac.update()
+        # The newest days come first, then the oldest ones.
+        self.assertEqual(result, {"new": ["BE00000002", "BE00000001"], "moved": [], "complete": False})
+
+        self.asked.clear()
+        self.published.remove(newest)
+        seen = []
+        result = anac.update(lambda done, total: seen.append((done, total)))
+        self.assertEqual(result, {"new": ["BE00000003"], "moved": [], "complete": True})
+        self.assertEqual(*seen[-1])
+        starts = {params["dataPubblicazioneStart"] for params in self.asked}
+        self.assertNotIn(f"{TODAY - timedelta(days=90):%d/%m/%Y}", starts)
+        # The older notice of a tender does not bring its old deadline back.
+        with database(read_only=True) as db:
+            self.assertEqual(latest_deadlines(db)["BE00000002"], [day(20)])
+        # Now only the last days are read again.
+        self.asked.clear()
+        anac.update()
+        self.assertEqual(self.asked[0]["dataPubblicazioneStart"], f"{TODAY - timedelta(days=7):%d/%m/%Y}")
+
+    def test_older_weeks_wait_when_the_time_is_over(self):
+        self.published = [entry("old", published=-80, lots=[lot("BE00000001", "x")]), entry("new")]
+        with patch.object(anac.time, "monotonic", side_effect=[0, *[100] * 50]):
+            self.assertEqual(anac.update(limit=10), {"new": ["BE7A69D232"], "moved": [], "complete": True})
+        self.assertEqual(anac.update()["new"], ["BE00000001"])
+
+    def test_no_day_is_left_out_between_two_parts(self):
+        for days in (0, 1, 7, 8, 90):
+            with self.subTest(days=days):
+                found = list(anac.parts(TODAY - timedelta(days=days), TODAY))
+                self.assertEqual((found[0][0], found[-1][1]), (TODAY - timedelta(days=days), TODAY))
+                self.assertTrue(all(one[1] == two[0] for one, two in zip(found, found[1:], strict=False)))
+
+    def test_half_a_part_is_never_saved_and_a_refusal_is_followed(self):
         self.published = [entry(str(number)) for number in range(4)]
         good = self.answer
 
@@ -293,9 +351,20 @@ class AnacTests(unittest.TestCase):
                 raise requests.ConnectionError
             return good(url, params, **options)
 
-        with patch.object(anac.requests.Session, "get", broken), self.assertRaises(requests.ConnectionError):
+        with (
+            patch.object(anac.requests.Session, "get", broken),
+            self.assertLogs(anac.logger, "WARNING"),
+            self.assertRaises(requests.ConnectionError),
+        ):
             anac.update()
         self.assertEqual(self.rows(), [])
+        # Without any answer the step has failed.
+        with (
+            patch.object(anac.requests.Session, "get", side_effect=requests.ConnectionError),
+            self.assertLogs(anac.logger, "WARNING"),
+            self.assertRaises(requests.ConnectionError),
+        ):
+            anac.update()
         self.asked.clear()
         with patch.object(anac.site_rules, "refusal", return_value="no tools"):
             self.assertRaises(anac.Refused, anac.update)

@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, FileText, Minus, Plus } from "lucide-react";
+import { ArrowUp, ChevronLeft, ChevronRight, FileText, Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useT } from "#i18n";
 import { call } from "@/lib/post";
 import { findQuote } from "@/lib/quote";
 import type { PageView, Place, TenderDocument } from "@/lib/types";
@@ -14,16 +15,19 @@ interface Props {
   documents: TenderDocument[];
   place: Place | null;
   onMove: (place: Place) => void;
+  /** On a phone the document is below the list. This leads back up. */
+  onBack?: () => void;
   empty: string;
 }
 
 /** The document beside the facts: one page of it, with the quoted words marked. */
-export function SourcePane({ tenderId, documents, place, onMove, empty }: Props) {
+export function SourcePane({ tenderId, documents, place, onMove, onBack, empty }: Props) {
+  const t = useT();
   const [zoom, setZoom] = useState(1);
   const file = documents.find((item) => item.name === place?.document);
   if (!place) {
     return (
-      <section className="source source-empty" aria-label="Source document">
+      <section className="source source-empty" aria-label={t("Source document")}>
         <FileText aria-hidden="true" />
         <p>{empty}</p>
       </section>
@@ -32,34 +36,43 @@ export function SourcePane({ tenderId, documents, place, onMove, empty }: Props)
   const last = Math.max(file?.pages ?? 0, place.page);
   const go = (page: number) => onMove({ ...place, page });
   return (
-    <section className="source" aria-label="Source document">
+    <section className="source" aria-label={t("Source document")}>
       <header className="source-head">
+        {onBack && (
+          <button type="button" className="button source-back" onClick={onBack}>
+            <ArrowUp aria-hidden="true" />
+            {t("Back to the list")}
+          </button>
+        )}
         <FileText aria-hidden="true" />
         <strong title={file?.label}>{file?.label ?? place.document}</strong>
-        <div className="stepper" role="group" aria-label="Page">
+        <div className="stepper" role="group" aria-label={t("Page")}>
           <button
             type="button"
-            aria-label="Previous page"
+            aria-label={t("Previous page")}
             disabled={place.page <= 1}
             onClick={() => go(place.page - 1)}
           >
             <ChevronLeft aria-hidden="true" />
           </button>
-          <span aria-live="polite">
-            Page {place.page} of {last}
-          </span>
-          <button type="button" aria-label="Next page" disabled={place.page >= last} onClick={() => go(place.page + 1)}>
+          <span aria-live="polite">{t("Page {0} of {1}", place.page, last)}</span>
+          <button
+            type="button"
+            aria-label={t("Next page")}
+            disabled={place.page >= last}
+            onClick={() => go(place.page + 1)}
+          >
             <ChevronRight aria-hidden="true" />
           </button>
         </div>
-        <div className="stepper zoom" role="group" aria-label="Size">
-          <button type="button" aria-label="Smaller" disabled={!zoom} onClick={() => setZoom(zoom - 1)}>
+        <div className="stepper zoom" role="group" aria-label={t("Size")}>
+          <button type="button" aria-label={t("Smaller")} disabled={!zoom} onClick={() => setZoom(zoom - 1)}>
             <Minus aria-hidden="true" />
           </button>
           <span>{ZOOMS[zoom]}%</span>
           <button
             type="button"
-            aria-label="Larger"
+            aria-label={t("Larger")}
             disabled={zoom === ZOOMS.length - 1}
             onClick={() => setZoom(zoom + 1)}
           >
@@ -78,6 +91,7 @@ export function SourcePane({ tenderId, documents, place, onMove, empty }: Props)
 }
 
 function SourcePage({ tenderId, place, zoom }: { tenderId: string; place: Place; zoom: number }) {
+  const t = useT();
   const [view, setView] = useState<PageView | null>(null);
   const [error, setError] = useState("");
   const [picture, setPicture] = useState<"loading" | "ready" | "failed">("loading");
@@ -86,7 +100,9 @@ function SourcePage({ tenderId, place, zoom }: { tenderId: string; place: Place;
 
   useEffect(() => {
     let current = true;
-    call<PageView>(`${address}/view?${new URLSearchParams({ quote: place.quote.slice(0, 3000) })}`, { method: "GET" })
+    call<PageView>(`${address}/view?${new URLSearchParams({ quote: place.quote.slice(0, 3000) })}`, {
+      method: "GET",
+    })
       .then((found) => current && setView(found))
       .catch((problem: Error) => current && setError(problem.message));
     return () => {
@@ -112,7 +128,14 @@ function SourcePage({ tenderId, place, zoom }: { tenderId: string; place: Place;
   if (error) return <p className="error">{error}</p>;
   const parts = asText ? findQuote(view.text, place.quote) : null;
   return (
-    <div ref={desk} className="desk" tabIndex={0} role="group" aria-label={`Page ${place.page}`} aria-busy={!shown}>
+    <div
+      ref={desk}
+      className="desk"
+      tabIndex={0}
+      role="group"
+      aria-label={t("Page {0}", place.page)}
+      aria-busy={!shown}
+    >
       {asText ? (
         <pre className="sheet sheet-text" lang="it" style={{ fontSize: `${zoom}%` }}>
           {parts ? (
@@ -122,7 +145,7 @@ function SourcePage({ tenderId, place, zoom }: { tenderId: string; place: Place;
               {parts[2]}
             </>
           ) : (
-            view.text || "The text of this page is not saved."
+            view.text || t("The text of this page is not saved.")
           )}
         </pre>
       ) : (
@@ -133,7 +156,7 @@ function SourcePage({ tenderId, place, zoom }: { tenderId: string; place: Place;
             <img
               ref={check}
               src={address}
-              alt={`Page ${place.page} of ${view.label}`}
+              alt={t("Page {0} of {1}", place.page, view.label)}
               onLoad={() => setPicture("ready")}
               onError={() => setPicture("failed")}
             />
@@ -155,7 +178,9 @@ function SourcePage({ tenderId, place, zoom }: { tenderId: string; place: Place;
         </div>
       )}
       {shown && place.quote && !(asText ? parts : view?.marks.length) && (
-        <p className="desk-note">The exact words could not be marked on this page, for example because it is a scan.</p>
+        <p className="desk-note">
+          {t("The exact words could not be marked on this page, for example because it is a scan.")}
+        </p>
       )}
     </div>
   );

@@ -2,6 +2,12 @@
   "name": "tender-ai-frontend",
   "private": true,
   "version": "0.1.0",
+  "imports": {
+    "#i18n": {
+      "react-server": "./lib/i18n/server.ts",
+      "default": "./lib/i18n/client.tsx"
+    }
+  },
   "engines": {
     "node": ">=20.9"
   },

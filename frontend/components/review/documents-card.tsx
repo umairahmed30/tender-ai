@@ -4,8 +4,9 @@ import { BookOpen, ExternalLink, FileText } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { useT } from "#i18n";
 import { DropFiles } from "@/components/review/drop-files";
-import { formatCount } from "@/lib/format";
+import { countOf } from "@/lib/format";
 import { call, post } from "@/lib/post";
 import { MISSING } from "@/lib/missing";
 import type { TenderDetail, TenderDocument } from "@/lib/types";
@@ -17,7 +18,9 @@ interface Props {
   onOpen: (name: string) => void;
 }
 
+/** The saved files of a tender, with what each one is and if it was read. */
 export function DocumentsCard({ tender, opened, onOpen }: Props) {
+  const t = useT();
   const router = useRouter();
   const [messages, setMessages] = useState<string[]>([]);
   const [refreshing, startRefresh] = useTransition();
@@ -36,7 +39,7 @@ export function DocumentsCard({ tender, opened, onOpen }: Props) {
   }
 
   function remove(file: TenderDocument) {
-    if (!window.confirm(`Remove ${file.label} from this tender?`)) return;
+    if (!window.confirm(t("Remove {0} from this tender?", file.label))) return;
     void change(() => call(`${address}/${encodeURIComponent(file.name)}`, { method: "DELETE" }));
   }
 
@@ -44,20 +47,20 @@ export function DocumentsCard({ tender, opened, onOpen }: Props) {
   return (
     <section className="documents">
       <header className="split-head">
-        <h1>Files</h1>
+        <h1>{t("Files")}</h1>
         <p className="hint">
           {tender.document_count
-            ? "The saved files may be incomplete, so check the buyer page for later notices."
-            : "Only the public notice is saved."}
+            ? t("The saved files may be incomplete, so check the buyer page for later notices.")
+            : t("Only the public notice is saved.")}
         </p>
         {tender.missing && (
           <div className="notice missing">
             <p>
-              <strong>{MISSING[tender.missing].name}.</strong> {MISSING[tender.missing].help}
+              <strong>{t(MISSING[tender.missing].name)}.</strong> {t(MISSING[tender.missing].help)}
             </p>
             {page && (
               <a className="button" href={page} target="_blank" rel="noopener noreferrer">
-                Open buyer page
+                {t("Open buyer page")}
                 <ExternalLink aria-hidden="true" />
               </a>
             )}
@@ -79,21 +82,21 @@ export function DocumentsCard({ tender, opened, onOpen }: Props) {
                 )}
                 <span className="hint">
                   <span className="code">{file.label === file.name ? file.type.toUpperCase() : file.name}</span>
-                  {file.added_by_hand && " added by you"}
+                  {file.added_by_hand && t(" added by you")}
                 </span>
               </span>
               <span className="hint file-side">
-                {file.pages > 0 && `${formatCount(file.pages)} ${file.pages === 1 ? "page" : "pages"}`}
-                {file.pages === 0 && (tender.reading ? "Reading…" : "Not read yet")}
+                {file.pages > 0 && countOf(t, file.pages, "page")}
+                {file.pages === 0 && (tender.reading ? t("Reading…") : t("Not read yet"))}
                 {file.added_by_hand && (
                   <button
                     type="button"
                     className="link-button"
-                    aria-label={`Remove ${file.label}`}
+                    aria-label={t("Remove {0}", file.label)}
                     disabled={refreshing}
                     onClick={() => remove(file)}
                   >
-                    Remove
+                    {t("Remove")}
                   </button>
                 )}
                 {file.pages > 0 && <BookOpen aria-hidden="true" />}
@@ -115,22 +118,23 @@ export function DocumentsCard({ tender, opened, onOpen }: Props) {
       <div aria-live="polite">
         {tender.reading && (
           <p className="notice">
-            Reading the documents. Scanned pages can take a few minutes. You can leave this page.
+            {t("Reading the documents. Scanned pages can take a few minutes. You can leave this page.")}
           </p>
         )}
         {!tender.reading && tender.unread_documents > 0 && (
           <p className="notice">
-            {tender.unread_documents === 1 ? "One document is" : `${tender.unread_documents} documents are`} not read
-            yet.{" "}
+            {tender.unread_documents === 1
+              ? t("One document is not read yet.")
+              : t("{0} documents are not read yet.", tender.unread_documents)}{" "}
             <button type="button" className="link-button" onClick={() => change(() => post(`${address}/read`, {}))}>
-              Read now
+              {t("Read now")}
             </button>
           </p>
         )}
         {notices.length > 0 && (
           <ul className="notice warn">
             {notices.map((text, index) => (
-              <li key={index}>{text}</li>
+              <li key={index}>{t(text)}</li>
             ))}
           </ul>
         )}

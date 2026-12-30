@@ -32,6 +32,8 @@ ERRORS = (
 
 @dataclass
 class Page:
+    """One page of a document. ``method`` says how its text was read, such as "text" or "ocr"."""
+
     number: int
     text: str
     method: str

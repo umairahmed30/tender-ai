@@ -49,6 +49,10 @@ PAUSE = 1
 # The first run looks back this far. Later runs start a little before the newest saved notice.
 FIRST_DAYS = 90
 OVERLAP = 7
+# The search is read in parts of this many days. Each part is saved at once, so a problem never costs more than one.
+PART_DAYS = 7
+# Seconds to wait before the second, third and fourth try of a page.
+WAITS = (10, 30, 90)
 TITLE_LENGTH = 300
 TED_LINK = re.compile(r"NOTICE:(\d+-\d{4})")
 
@@ -128,6 +132,16 @@ def convert(entry):
         "BT-15-Lot": links,
         "links": {"html": {"ITA": f"{ANAC_SITE}/bandi/{entry['idAvviso']}"}},
     }
+    if len(lots) > 1:
+        notice["lots"] = [
+            dict(
+                title=text(lot.get("descrizione")),
+                cig=text(lot.get("cig")).upper(),
+                value=f"{amount:.2f}" if amount else None,
+                deadline=None,
+            )
+            for lot, amount in zip(lots, amounts, strict=True)
+        ]
     if sum(amounts):
         notice["estimated-value-proc"] = f"{sum(amounts):.2f}"
         notice["estimated-value-cur-proc"] = "EUR"
@@ -142,44 +156,44 @@ def convert(entry):
     return notice
 
 
-def fetch(since, until, progress=None):
+def fetch(session, since, until):
     """Read every call for tenders published between two days, the oldest first."""
     found = {}
-    with requests.Session() as session:
-        if refused := site_rules.refusal(session, SEARCH, HEADERS, public_get):
-            raise Refused(refused)
-        page, pages = 0, 1
-        while page < pages:
-            reply = _page(session, since, until, page)
-            pages = reply["totalPages"]
-            for entry in reply["content"]:
-                if not entry.get("oscurato"):
-                    found[entry["idAvviso"]] = entry
-            page += 1
-            if progress:
-                progress(len(found), reply["totalElements"])
-            time.sleep(PAUSE)
-    return sorted(found.values(), key=lambda entry: str(entry.get("dataPubblicazione")))
+    page, pages = 0, 1
+    while page < pages:
+        reply = _page(session, since, until, page)
+        pages = reply["totalPages"]
+        for entry in reply["content"]:
+            if not entry.get("oscurato"):
+                found[entry["idAvviso"]] = entry
+        page += 1
+        time.sleep(PAUSE)
+    return sorted(found.values(), key=published_at)
 
 
-def _page(session, since, until, page, tries=3):
+def published_at(entry):
+    return str(entry.get("dataPubblicazione"))
+
+
+def _page(session, since, until, page, groups=CALLS):
+    """Ask for one page of the search, trying again when ANAC does not answer."""
     query = {
         "dataPubblicazioneStart": since.strftime("%d/%m/%Y"),
         "dataPubblicazioneEnd": until.strftime("%d/%m/%Y"),
-        "codiceScheda": CALLS,
+        "codiceScheda": groups,
         "page": page,
         "size": PAGE_SIZE,
     }
-    for attempt in range(1, tries + 1):
+    for wait in (*WAITS, None):
         try:
             response = session.get(SEARCH, params=query, headers=HEADERS, timeout=60)
             response.raise_for_status()
             return response.json()
-        except requests.RequestException:
-            # One slow answer must not throw away the pages that were read before.
-            if attempt == tries:
+        except requests.RequestException as exc:
+            if wait is None:
                 raise
-            time.sleep(10 * attempt)
+            logger.warning("ANAC did not answer (%s). Trying again in %s seconds.", type(exc).__name__, wait)
+            time.sleep(wait)
 
 
 def history(versions, steps=()):
@@ -198,14 +212,28 @@ def history(versions, steps=()):
 
 
 def first_day(db):
-    """Choose where to start reading, so that a missed day is made up for."""
-    newest = db.execute("SELECT MAX(publication_date) FROM tenders WHERE source = 'anac'").fetchone()[0]
-    has_codes = db.execute("SELECT 1 FROM tender_codes").fetchone()
+    """Choose where to start reading, so that a missed day or part is made up for."""
     today = date.today()
-    if not newest or not has_codes:
-        return today - timedelta(days=FIRST_DAYS)
+    db.execute("CREATE TABLE IF NOT EXISTS anac_read (id INTEGER PRIMARY KEY CHECK (id = 1), until TEXT)")
+    if row := db.execute("SELECT until FROM anac_read").fetchone():
+        newest = row[0]
+    else:
+        # A database from before this table. Without codes, TED's tenders still need theirs.
+        newest = db.execute("SELECT MAX(publication_date) FROM tenders WHERE source = 'anac'").fetchone()[0]
+        if not newest or not db.execute("SELECT 1 FROM tender_codes").fetchone():
+            return today - timedelta(days=FIRST_DAYS)
     # Notices can be published with an earlier date.
     return min(date.fromisoformat(newest[:10]), today) - timedelta(days=OVERLAP)
+
+
+def parts(since, until):
+    """Split the days into parts. Each starts with the last day of the one before, so no notice falls between."""
+    while True:
+        end = min(since + timedelta(days=PART_DAYS), until)
+        yield since, end
+        if end >= until:
+            return
+        since = end
 
 
 def saved_calls(db):
@@ -244,17 +272,70 @@ def is_saved(notice, known):
     return any(same_buyer(other, name) for other in same for name in values(notice["buyer-name"])[:1])
 
 
-def update(progress=None):
-    """Save new open tenders and the changes of saved ones. Returns their IDs as new and moved."""
+def plan(since, today):
+    """List the parts to read as (first day, last day, day up to which everything is read then).
+
+    After a long break the newest days come first, because their tenders are the ones still open.
+    """
+    if (today - since).days <= 2 * PART_DAYS:
+        return [(start, end, end) for start, end in parts(since, today)]
+    recent = today - timedelta(days=PART_DAYS)
+    older = [(start, end, end) for start, end in parts(since, recent)]
+    return [(recent, today, None), *older[:-1], (*older[-1][:2], today)]
+
+
+def update(progress=None, limit=None):
+    """Save new open tenders and the changes of saved ones, part by part.
+
+    Returns the IDs as new and moved. ``complete`` is False when ANAC stopped answering
+    on the way: the parts before are saved, and the next update goes on from there.
+    After ``limit`` seconds the older parts wait for the next update.
+    """
+    stop = time.monotonic() + limit if limit else float("inf")
     with database(initialize=True) as db:
         create_table(db)
         since = first_day(db)
-    entries = fetch(since, date.today(), progress)
+        # So the next update knows what is still missing, also when this one ends early.
+        db.execute(
+            "INSERT OR IGNORE INTO anac_read VALUES (1, ?)", ((since + timedelta(days=OVERLAP)).isoformat(),)
+        )
+        known, on_ted = saved_calls(db), ted_numbers(db)
+    today, read = date.today(), 0
+    result = dict(new=[], moved=[], complete=True)
     versions = {}
-    for entry in entries:
-        versions.setdefault(entry["idAppalto"], []).append((convert(entry), entry))
+    with requests.Session() as session:
+        if refused := site_rules.refusal(session, SEARCH, HEADERS, public_get):
+            raise Refused(refused)
+        planned = plan(since, today)
+        for number, (start, end, read_until) in enumerate(planned):
+            if number and time.monotonic() >= stop:
+                logger.info(
+                    "ANAC: %s of %s parts are left for the next update", len(planned) - number, len(planned)
+                )
+                break
+            try:
+                entries = fetch(session, start, end)
+            except requests.RequestException as exc:
+                if not number:
+                    raise  # Nothing is saved yet, so this is a failure.
+                logger.warning("ANAC stopped answering at %s: %s", start, exc)
+                result["complete"] = False
+                break
+            read += len(entries)
+            _save_part(entries, read_until, versions, known, on_ted, result)
+            if progress:
+                progress(number + 1, len(planned))
+    logger.info("ANAC: %s notices read, %s new tenders", read, len(result["new"]))
+    return result
 
-    result = dict(new=[], moved=[])
+
+def _save_part(entries, until, versions, known, on_ted, result):
+    """Save the notices of one part. ``versions`` keeps the earlier notices of each tender."""
+    touched = {}
+    for entry in entries:
+        found = versions.setdefault(entry["idAppalto"], {})
+        found[entry["idAvviso"]] = (convert(entry), entry)
+        touched[entry["idAppalto"]] = found
     # added_at() reads the time from this folder name.
     raw_file = ANAC_RAW_DIR / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") / "page_1.json"
     kept = dict(notices=[], original=[])
@@ -263,8 +344,11 @@ def update(progress=None):
             db.execute("""SELECT d.procedure_id, d.tender_id FROM notice_details d
                 JOIN tenders t USING(tender_id) WHERE t.source = 'anac'""")
         )
-        known, on_ted = saved_calls(db), ted_numbers(db)
-        for procedure, found in versions.items():
+        published = dict(
+            db.execute("SELECT tender_id, json_extract(notice, '$.\"publication-date\"') FROM notice_details")
+        )
+        for procedure, by_notice in touched.items():
+            found = sorted(by_notice.values(), key=lambda pair: published_at(pair[1]))
             notices = [notice for notice, _ in found]
             latest = notices[-1]
             tender_id = saved.get(procedure)
@@ -285,13 +369,18 @@ def update(progress=None):
                 result["new"].append(tender_id)
                 kept["notices"].append(latest)
                 kept["original"].append(found[-1][1])
-            if _save_details(db, tender_id, latest, notices):
+            if (published.get(tender_id) or "") > latest["publication-date"]:
+                continue  # An older notice, read after the newest one. It must not bring back the old deadline.
+            if _save_details(db, tender_id, latest, notices) and tender_id not in (
+                *result["new"],
+                *result["moved"],
+            ):
                 result["moved"].append(tender_id)
         if kept["notices"]:
             raw_file.parent.mkdir(parents=True)
             raw_file.write_text(json.dumps(kept, ensure_ascii=False, indent=2), encoding="utf-8")
-    logger.info("ANAC: %s notices read, %s new tenders", len(entries), len(result["new"]))
-    return result
+        if until:
+            db.execute("INSERT OR REPLACE INTO anac_read VALUES (1, ?)", (until.isoformat(),))
 
 
 def _save_details(db, tender_id, notice, versions):
@@ -319,8 +408,10 @@ def _save_details(db, tender_id, notice, versions):
 def main():
     """Run this command with the options provided in the terminal."""
     argparse.ArgumentParser(description=__doc__).parse_args()
-    result = update(lambda done, total: print(f"{done} of {total} notices read", end="\r", flush=True))
+    result = update(lambda done, total: print(f"{done} of {total} parts read", end="\r", flush=True))
     print(f"\n{len(result['new'])} new tenders from ANAC. `collect --pending-only` gets their documents.")
+    if not result["complete"]:
+        print("ANAC stopped answering. The next run goes on from there.")
     with database(read_only=True) as db:
         for tender_id in result["moved"]:
             print(f"Deadline moved: {tender_id} — {describe_history(saved_history(db, tender_id))}")

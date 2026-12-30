@@ -59,7 +59,13 @@ EXAMPLES = {
 
 
 class Encoder:
+    """Turn sentences into lists of numbers, so that sentences with a similar meaning get similar numbers.
+
+    The model runs on this computer. Nothing is sent anywhere.
+    """
+
     def __init__(self):
+        """Load the model. Its packages are optional, so they are only imported here."""
         import numpy as np
         import onnxruntime as ort
         from tokenizers import Tokenizer
@@ -78,6 +84,7 @@ class Encoder:
         self.examples = self.encode([text for texts in EXAMPLES.values() for text in texts])
 
     def encode(self, texts):
+        """Return one row of numbers for each text. Multiply two rows to see how alike the texts are."""
         np = self.np
         tokens = self.tokenizer.encode_batch(texts)
         ids = np.asarray([t.ids for t in tokens], dtype=np.int64)

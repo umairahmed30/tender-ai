@@ -10,6 +10,7 @@ import json
 from tender_ai.database.notices import deadline_moved, details, is_open, rome_now
 from tender_ai.matching.engine import evaluate_database
 from tender_ai.matching.services import validate_profile
+from tender_ai.services.hidden import hidden
 
 FITTING = ("shortlist", "review")
 KINDS = ("new", "deadline", "documents")
@@ -18,6 +19,7 @@ MAX_PROFILE = 100_000
 
 
 def create_tables(db):
+    """Create the tables for companies, the tenders that fitted them last time, and their news."""
     # AUTOINCREMENT: a browser may remember the number of a deleted company.
     db.execute("""CREATE TABLE IF NOT EXISTS companies (
         id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, profile TEXT NOT NULL,
@@ -73,6 +75,7 @@ def save_company(db, profile, number=None):
 
 
 def delete_company(db, number):
+    """Delete a company with its news. Returns False when it is already gone."""
     create_tables(db)
     found = db.execute("DELETE FROM companies WHERE id=?", (number,)).rowcount
     db.execute("DELETE FROM company_matches WHERE company_id=?", (number,))
@@ -145,9 +148,9 @@ def alerts(db, number, since=None):
         ORDER BY a.found_at DESC, a.kind DESC""",
         (number, since or "9999"),
     )
-    found = {}
+    found, put_away = {}, hidden(db)
     for tender_id, kind, before, after, found_at, seen, deadline, decision in rows:
-        if deadline and not is_open(deadline):
+        if tender_id in put_away or (deadline and not is_open(deadline)):
             continue
         item = found.setdefault(
             tender_id, dict(tender_id=tender_id, seen=True, deadline=deadline, decision=decision, changes=[])

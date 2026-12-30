@@ -1,55 +1,40 @@
 "use client";
 
 import { Check as CheckIcon, MailCheck, PenLine, Undo2, UserCheck } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
 
+import { useT } from "#i18n";
 import { RESULTS } from "@/lib/checks";
 import { formatDate } from "@/lib/format";
-import { setPersonName, usePerson } from "@/lib/person";
-import { call } from "@/lib/post";
+import { usePerson } from "@/lib/person";
 import type { Check } from "@/lib/types";
 
+/** A note that is being written. It is kept while a person looks at another rule. */
+export interface Draft {
+  kind: "wrong" | "settled";
+  text: string;
+}
+
 interface Props {
-  tenderId: string;
-  finding: string;
   check: Check | null;
   /** The documents and the notice disagree, and nobody has settled it. */
   conflict: boolean;
+  busy: boolean;
+  /** Typed here until the first check saves it for this browser. */
+  name: string;
+  onName: (name: string) => void;
+  error: string;
+  draft: Draft | null;
+  onDraft: (draft: Draft | null) => void;
+  onSave: (result: Check["result"], note?: string) => void;
+  onTakeBack: () => void;
 }
 
 /** Decide about one finding after reading the page beside it. */
-export function CheckForm({ tenderId, finding, check, conflict }: Props) {
-  const router = useRouter();
+export function CheckForm({ check, conflict, busy, name, onName, error, draft, onDraft, onSave, onTakeBack }: Props) {
+  const t = useT();
   const person = usePerson();
-  const [name, setName] = useState("");
-  const [noting, setNoting] = useState<"wrong" | "settled" | null>(null);
-  const [note, setNote] = useState("");
-  const [error, setError] = useState("");
-  const [busy, start] = useTransition();
-  const address = `/api/tenders/${encodeURIComponent(tenderId)}/checks/${finding}`;
-
-  function send(init: RequestInit) {
-    setError("");
-    if (!person && name.trim()) setPersonName(name);
-    start(async () => {
-      try {
-        await call(address, init);
-        setNoting(null);
-        setNote("");
-        router.refresh();
-      } catch (problem) {
-        setError((problem as Error).message);
-      }
-    });
-  }
-
-  const save = (result: Check["result"], text = "") =>
-    send({
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ result, note: text }),
-    });
+  const noting = draft?.kind;
+  const answered = <Answered busy={busy} onClick={() => onDraft({ kind: "settled", text: "" })} />;
 
   return (
     <div className="check-form">
@@ -58,70 +43,70 @@ export function CheckForm({ tenderId, finding, check, conflict }: Props) {
           <p className="check-done" data-result={check.result}>
             <UserCheck aria-hidden="true" />
             <span>
-              {RESULTS[check.result].done}
-              {check.person && ` by ${check.person}`}, {formatDate(check.at.slice(0, 10))}
+              {t(RESULTS[check.result].done)}
+              {check.person && t(" by {0}", check.person)}, {formatDate(t, check.at.slice(0, 10))}
             </span>
           </p>
           {check.note && <p className="check-note">{check.note}</p>}
           <div className="button-row">
-            {conflict && <Answered busy={busy} onClick={() => setNoting("settled")} />}
-            <button type="button" className="button" disabled={busy} onClick={() => send({ method: "DELETE" })}>
+            {conflict && answered}
+            <button type="button" className="button" disabled={busy} onClick={onTakeBack}>
               <Undo2 aria-hidden="true" />
-              Take back
+              {t("Take back")}
             </button>
           </div>
         </>
       )}
       {!check && !person && (
         <label className="check-name">
-          Your name, for the history
+          {t("Your name, for the history")}
           <input
             type="text"
             maxLength={60}
             autoComplete="name"
-            placeholder="Optional"
+            placeholder={t("Optional")}
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => onName(event.target.value)}
           />
         </label>
       )}
       {!check && !noting && (
         <div className="button-row">
-          <button type="button" className="button primary" disabled={busy} onClick={() => save("verified")}>
+          <button type="button" className="button primary" disabled={busy} onClick={() => onSave("verified")}>
             <CheckIcon aria-hidden="true" />
-            {busy ? "Saving…" : "Mark as verified"}
+            {busy ? t("Saving…") : t("Mark as verified")}
           </button>
-          <button type="button" className="button" disabled={busy} onClick={() => setNoting("wrong")}>
+          <button type="button" className="button" disabled={busy} onClick={() => onDraft({ kind: "wrong", text: "" })}>
             <PenLine aria-hidden="true" />
-            Something is wrong
+            {t("Something is wrong")}
           </button>
-          {conflict && <Answered busy={busy} onClick={() => setNoting("settled")} />}
+          {conflict && answered}
         </div>
       )}
-      {noting && (
+      {draft && noting && (
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            save(noting, note);
+            if (!busy) onSave(noting, draft.text);
           }}
         >
           <label className="check-name">
-            {noting === "wrong" ? "What does the document really say?" : "What did the buyer answer?"}
+            {noting === "wrong" ? t("What does the document really say?") : t("What did the buyer answer?")}
             <textarea
               rows={3}
               maxLength={2000}
               required
               autoFocus
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
+              value={draft.text}
+              onChange={(event) => onDraft({ kind: noting, text: event.target.value })}
             />
           </label>
           <div className="button-row">
-            <button type="submit" className="button primary" disabled={busy || !note.trim()}>
-              {busy ? "Saving…" : noting === "wrong" ? "Mark as wrong" : "Save the answer"}
+            <button type="submit" className="button primary" disabled={busy || !draft.text.trim()}>
+              {busy ? t("Saving…") : noting === "wrong" ? t("Mark as wrong") : t("Save the answer")}
             </button>
-            <button type="button" className="button" onClick={() => setNoting(null)}>
-              Cancel
+            <button type="button" className="button" disabled={busy} onClick={() => onDraft(null)}>
+              {t("Cancel")}
             </button>
           </div>
         </form>
@@ -136,10 +121,11 @@ export function CheckForm({ tenderId, finding, check, conflict }: Props) {
 }
 
 function Answered({ busy, onClick }: { busy: boolean; onClick: () => void }) {
+  const t = useT();
   return (
     <button type="button" className="button" disabled={busy} onClick={onClick}>
       <MailCheck aria-hidden="true" />
-      The buyer answered
+      {t("The buyer answered")}
     </button>
   );
 }

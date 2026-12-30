@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { rich, useT } from "#i18n";
 import { Ledger } from "@/components/ui/ledger";
 import { MatchCard } from "@/components/company/match-card";
 import { toProfile } from "@/lib/company";
@@ -14,13 +15,14 @@ const SHOWN = 8;
 
 /** New tenders that fit the saved company form. */
 export function NewMatches({ since, catalogue }: { since: string; catalogue: Catalogue }) {
+  const t = useT();
   const { form } = useCompany();
   const [result, setResult] = useState<{ matches: Match[] } | { error: string } | null>(null);
 
   let body = "";
   let problem = "";
   try {
-    const profile: Profile = toProfile(form, catalogue);
+    const profile: Profile = toProfile(t, form, catalogue);
     body = JSON.stringify({ profile, decisions: ["shortlist", "review"], limit: 0 });
   } catch (error) {
     problem = (error as Error).message;
@@ -42,17 +44,21 @@ export function NewMatches({ since, catalogue }: { since: string; catalogue: Cat
     const started = form.services.length > 0 || form.words.trim();
     return (
       <p className="hint">
-        {started ? problem : "Tell us what your company does to see the new tenders that fit it."}{" "}
-        <Link href="/company">Fill in the form</Link>
+        {started ? problem : t("Tell us what your company does to see the new tenders that fit it.")}{" "}
+        <Link href="/company">{t("Fill in the form")}</Link>
       </p>
     );
   }
-  if (!result) return <p className="hint">Searching…</p>;
+  if (!result) return <p className="hint">{t("Searching…")}</p>;
   if ("error" in result) return <p className="error">{result.error}</p>;
   if (!result.matches.length) {
     return (
       <p className="hint">
-        No new tenders fit your company in this period. <Link href="/company">See all that fit</Link>
+        {rich(
+          t,
+          "No new tenders fit your company in this period. {0}",
+          <Link href="/company">{t("See all that fit")}</Link>,
+        )}
       </p>
     );
   }
@@ -63,7 +69,8 @@ export function NewMatches({ since, catalogue }: { since: string; catalogue: Cat
       ))}
       {result.matches.length > SHOWN && (
         <p className="hint">
-          Showing the best {SHOWN} of {result.matches.length}. <Link href="/company">See all that fit</Link>
+          {t("Showing the best {0} of {1}.", SHOWN, result.matches.length)}{" "}
+          <Link href="/company">{t("See all that fit")}</Link>
         </p>
       )}
     </Ledger>

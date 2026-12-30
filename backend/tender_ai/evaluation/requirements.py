@@ -50,6 +50,7 @@ def score(label, items):
 
 
 def evaluate(cases, db):
+    """Compare the rules found in each tender with the answer key. Returns the rows and the tenders without pages."""
     rows, skipped = [], []
     for case in cases:
         tender_id = case["tender_id"]

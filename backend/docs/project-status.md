@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 29 December 2026.
+Last updated: 30 December 2026.
 
 ## What works
 
@@ -11,7 +11,11 @@ Last updated: 29 December 2026.
 | Reading documents | PDF, scans, Office, XML, text, `.p7m`, ZIP | Scans need a human check |
 | Requirements and penalties | About 90% of stated values found | The answer key is a draft |
 | Checking by a person | Verify, mark as wrong, or record the buyer's answer, with a history | No login, so names are not proven |
-| Company matching | Working, explains every result | Most requirements only warn |
+| Company matching | Working, explains every result, with the score in the tender list. Turnover, similar work and certificates are compared with the company records, with both sources shown | Registrations and insurance are left to a person |
+| Winner and lots | Method, points and lot amounts with their page | Points of single criteria are left out |
+| Bid check | Shows what is missing, needs review or does not fit together, with a CSV file | Never says that a bid may be sent |
+| Market | Winners, buyers, prices, contracts that end, market surveys and plans, each with its public notice | Only the saved notices count. The end of a contract is known from TED only |
+| Bid checklist | Tasks from the requirements and the usual steps, with a person, a date, a status and notes | Reminders 7, 3 and 1 days before the deadline show only inside the app |
 | Questions | Working with quotations | Questions about the subject can pick a general clause |
 | LLM reading beside the rules | Built and tested without a real model | Not measured, needs a key |
 | Web app | Working on desktop and phone | One user, no login |
@@ -40,12 +44,12 @@ The LLM reading has not been measured. Do not claim that it improves anything.
 
 1. **First complete update.** About 1,000 open tenders still wait for their first visit. Press "Update now"
    and let it work for some hours, then look at "Files to add".
-2. **Other notices of ANAC.** Market surveys (*Altri avvisi*) show chances early. The open data at
-   `dati.anticorruzione.it` has past winners and prices.
+2. **A full year of past results.** Each update reads the newest days and goes about a week further back, so a
+   year needs some 50 updates. Direct awards below the limit, about 7,000 a day, are left out.
 3. **A checked answer key.** Open http://127.0.0.1:3000/labels and start with `unseen`. An Italian speaker
    should answer the 20 at the bottom.
 4. **The LLM comparison.** It needs a key in `.env` and one run of `benchmark-hybrid`, see [hybrid.md](hybrid.md).
-5. **Past contracts of the company.** Without them, similar work is only a warning.
+5. **Company records.** Requirements can only be compared when turnover, certificates and past contracts are filled in.
 6. **Messages.** News is shown in the web app only, there is no email.
 7. **Use by other people.** This needs logins, hosting and a shared database.
 

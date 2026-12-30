@@ -11,10 +11,9 @@ import logging
 import time
 from datetime import datetime, timezone
 
-import requests
-
-from tender_ai.core.config import RAW_DIR, TED_SEARCH_URL
+from tender_ai.core.config import RAW_DIR
 from tender_ai.database.connection import database
+from tender_ai.ted.client import post_search
 
 logger = logging.getLogger(__name__)
 
@@ -111,7 +110,7 @@ def save_notice(conn, item, raw_file, queue, source="ted"):
     return tender_id
 
 
-def ingest_ted(query: str, max_pages: int = 3, limit: int = 50, target=None, accept=None):
+def ingest_ted(query: str, max_pages: int = 3, limit: int = 50, target=None, accept=None, progress=None):
     """Run a TED search and insert unseen notices.
 
     Returns the IDs of newly inserted tenders. When `target` is set, stop once
@@ -131,11 +130,7 @@ def ingest_ted(query: str, max_pages: int = 3, limit: int = 50, target=None, acc
                 "page": page,
                 "limit": limit,
             }
-            resp = requests.post(TED_SEARCH_URL, json=body, timeout=30)
-            if resp.status_code == 400:
-                raise ValueError(f"TED rejected the search: {resp.json().get('error', resp.reason)}")
-            resp.raise_for_status()
-            payload = resp.json()
+            payload = post_search(body).json()
 
             # Store the untouched API response first: parsing happens afterwards.
             raw_file = run_dir / f"page_{page}.json"
@@ -159,6 +154,8 @@ def ingest_ted(query: str, max_pages: int = 3, limit: int = 50, target=None, acc
 
             conn.commit()
             logger.info("page=%s fetched=%s inserted=%s", page, len(notices), inserted)
+            if progress and (total := payload.get("totalNoticeCount")):
+                progress(min(page * limit, total), total)
             # Stop early on a short page (last page) or when the target is reached.
             if (target is not None and len(new_ids) >= target) or len(notices) < limit:
                 break

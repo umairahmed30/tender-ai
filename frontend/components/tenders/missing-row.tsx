@@ -4,6 +4,7 @@ import { ExternalLink, FolderCheck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { useT } from "#i18n";
 import { DropFiles } from "@/components/review/drop-files";
 import { NoticeId } from "@/components/tenders/notice-id";
 import { Due } from "@/components/ui/due";
@@ -14,6 +15,7 @@ import type { MissingDocuments, UploadResult } from "@/lib/types";
 
 /** A tender without documents: why, where to get them, and a place to drop them. */
 export function MissingRow({ item }: { item: MissingDocuments }) {
+  const t = useT();
   const [added, setAdded] = useState<UploadResult>({ saved: [], notes: [] });
   const href = `/tenders/${encodeURIComponent(item.tender_id)}`;
   const reason = MISSING[item.kind];
@@ -32,17 +34,17 @@ export function MissingRow({ item }: { item: MissingDocuments }) {
           <NoticeId id={item.tender_id} />
         </p>
         <p className="row-meta">
-          {item.bid_status && <span className={`tag bid-${item.bid_status}`}>{STATUS_NAMES[item.bid_status]}</span>}
+          {item.bid_status && <span className={`tag bid-${item.bid_status}`}>{t(STATUS_NAMES[item.bid_status])}</span>}
           <span>
-            <strong>{reason.name}.</strong> {reason.help}
+            <strong>{t(reason.name)}.</strong> {t(reason.help)}
           </span>
         </p>
         <div aria-live="polite">
           {count > 0 && (
             <p className="notice good">
               <FolderCheck aria-hidden="true" />
-              {count === 1 ? "1 file added." : `${count} files added.`}{" "}
-              <Link href={`${href}/files`}>Open the files</Link>
+              {count === 1 ? t("1 file added.") : t("{0} files added.", count)}{" "}
+              <Link href={`${href}/files`}>{t("Open the files")}</Link>
             </p>
           )}
           {added.notes.length > 0 && (
@@ -57,7 +59,7 @@ export function MissingRow({ item }: { item: MissingDocuments }) {
       <div className="missing-actions">
         {item.page && (
           <a className="button" href={item.page} target="_blank" rel="noopener noreferrer">
-            Open buyer page
+            {t("Open buyer page")}
             <ExternalLink aria-hidden="true" />
           </a>
         )}

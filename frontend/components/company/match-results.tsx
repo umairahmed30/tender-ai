@@ -1,3 +1,4 @@
+import { useT } from "#i18n";
 import { Ledger } from "@/components/ui/ledger";
 import { MatchCard } from "@/components/company/match-card";
 import { Problem } from "@/components/ui/problem";
@@ -19,7 +20,9 @@ interface Props {
   onChange: (change: { decision?: Decision; count?: number }) => void;
 }
 
+/** The results, one group at a time: good fit, to check, outside your regions and so on. */
 export function MatchResults({ data, decision, count, onChange }: Props) {
+  const t = useT();
   const found = data.results.filter((result) => result.decision === decision);
   const groups = (Object.keys(GROUPS) as Decision[]).filter(
     (key) => data.summary[key] || key === "shortlist" || key === "review",
@@ -27,8 +30,8 @@ export function MatchResults({ data, decision, count, onChange }: Props) {
   return (
     <>
       <section className="match-summary" role="status">
-        <h2>Tenders for {data.profile}</h2>
-        <div className="segmented wide" role="group" aria-label="Kind of result">
+        <h2>{t("Tenders for {0}", data.profile)}</h2>
+        <div className="segmented wide" role="group" aria-label={t("Kind of result")}>
           {groups.map((key) => (
             <button
               key={key}
@@ -36,13 +39,16 @@ export function MatchResults({ data, decision, count, onChange }: Props) {
               aria-pressed={key === decision}
               onClick={() => onChange({ decision: key, count: 20 })}
             >
-              {GROUPS[key].label} <span>{formatCount(data.summary[key])}</span>
+              {t(GROUPS[key].label)} <span>{formatCount(t, data.summary[key])}</span>
             </button>
           ))}
         </div>
         <p className="hint">
-          {GROUPS[decision].about} {formatCount(data.evaluated)} saved tenders searched. Always read the buyer&apos;s
-          documents before you bid.
+          {t(GROUPS[decision].about)}{" "}
+          {t(
+            "{0} saved tenders searched. Always read the buyer's documents before you bid.",
+            formatCount(t, data.evaluated),
+          )}
         </p>
       </section>
       {found.length ? (
@@ -52,13 +58,13 @@ export function MatchResults({ data, decision, count, onChange }: Props) {
           ))}
         </Ledger>
       ) : (
-        <Problem title="Nothing here">
-          Try more kinds of work, more regions, or words that buyers use in titles.
+        <Problem title={t("Nothing here")}>
+          {t("Try more kinds of work, more regions, or words that buyers use in titles.")}
         </Problem>
       )}
       {found.length > count && (
         <button type="button" className="button" onClick={() => onChange({ count: count + 20 })}>
-          Show more ({formatCount(found.length - count)} left)
+          {t("Show more ({0} left)", formatCount(t, found.length - count))}
         </button>
       )}
     </>

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { regionNames, splitTitle, tidyName, tidyTitle } from "@/lib/titles";
+import { TRANSLATORS } from "@/lib/i18n/translate";
+
+const en = TRANSLATORS.en;
 
 describe("tidyTitle", () => {
   it.each([
@@ -47,8 +50,8 @@ it("splits the category from the title", () => {
 });
 
 it("names regions", () => {
-  expect(regionNames(["ITF35", "ITF33", "ITA"])).toBe("Campania");
-  expect(regionNames(["ITC4C", "ITH3"])).toBe("Lombardia, Veneto");
-  expect(regionNames(["ITC1", "ITC4", "ITH3"])).toBe("3 regions");
-  expect(regionNames(["ITA"])).toBe("");
+  expect(regionNames(en, ["ITF35", "ITF33", "ITA"])).toBe("Campania");
+  expect(regionNames(en, ["ITC4C", "ITH3"])).toBe("Lombardia, Veneto");
+  expect(regionNames(en, ["ITC1", "ITC4", "ITH3"])).toBe("3 regions");
+  expect(regionNames(en, ["ITA"])).toBe("");
 });

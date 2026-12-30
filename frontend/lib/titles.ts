@@ -1,3 +1,6 @@
+import { countOf } from "./format";
+import type { T } from "./i18n/translate";
+
 // TED titles read "Italia – category – TITLE IN CAPITALS". These helpers make them readable.
 
 const KEEP = new Set(
@@ -96,7 +99,8 @@ export function splitTitle(title: string | null, buyer: string | null): { catego
   return { category, name: tidyTitle(name.trim(), buyer ?? "") || "Untitled notice" };
 }
 
-const REGIONS: Record<string, string> = {
+/** The Italian regions by their NUTS code, the EU's code for places. */
+export const REGIONS: Record<string, string> = {
   ITC1: "Piemonte",
   ITC2: "Valle d'Aosta",
   ITC3: "Liguria",
@@ -121,7 +125,7 @@ const REGIONS: Record<string, string> = {
 };
 
 /** Name the regions in a list of place codes, or return "" when none is given. */
-export function regionNames(codes: string[]): string {
+export function regionNames(t: T, codes: string[]): string {
   const names = [...new Set(codes.flatMap((code) => REGIONS[code.slice(0, 4).toUpperCase()] ?? []))];
-  return names.length > 2 ? `${names.length} regions` : names.join(", ");
+  return names.length > 2 ? countOf(t, names.length, "region") : names.join(", ");
 }

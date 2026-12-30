@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { useT } from "#i18n";
 import { labelAddress } from "@/lib/labels";
 import { call } from "@/lib/post";
 import type { LabelLink, LabelPlace, Mark } from "@/lib/types";
 
 /** A document page with the value and the related words marked. Falls back to the text. */
 export function PagePicture({ link, place }: { link: LabelLink; place: LabelPlace }) {
+  const t = useT();
   const [marks, setMarks] = useState<Mark[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const address = `/api${labelAddress(link)}/marks?document=${encodeURIComponent(place.name)}&page=${place.page}`;
@@ -31,7 +33,7 @@ export function PagePicture({ link, place }: { link: LabelLink; place: LabelPlac
   }, [address, place.image]);
 
   if (!place.image || state === "failed") {
-    return <pre className="page-text">{place.text || "The text of this page is not saved."}</pre>;
+    return <pre className="page-text">{place.text || t("The text of this page is not saved.")}</pre>;
   }
   return (
     <div className="page-picture" aria-busy={state === "loading"}>
@@ -40,7 +42,7 @@ export function PagePicture({ link, place }: { link: LabelLink; place: LabelPlac
       <img
         ref={check}
         src={`/api/pages/${encodeURIComponent(link.tender_id)}/${encodeURIComponent(place.name)}/${place.page}`}
-        alt={`Page ${place.page} of ${place.label}`}
+        alt={t("Page {0} of {1}", place.page, place.label)}
         onLoad={() => setState("ready")}
         onError={() => setState("failed")}
       />

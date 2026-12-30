@@ -22,7 +22,7 @@ the attachment inventories under data/docs before assuming a file set is complet
 .venv/bin/python tender.py schedule --at 08:00
 ```
 
-The first update takes some hours, because it visits every buyer once. An update started from the
+An update takes up to about 40 minutes when a lot is new, and less on other days. An update started from the
 web app runs in the background, also after you close the app. The button "Stop the update" on the page
 "What's new" ends it. Finished visits are kept, and the next update goes on from there.
 
@@ -32,11 +32,30 @@ changed files and reads the text of new documents. It starts with a backup and
 ends by preparing rules and answers, so searches and questions are quick. A failed
 step is reported and does not stop the others. Only one update runs at a time.
 
-Up to five providers are visited at once, but never two tenders of the same
-provider. Tenders that close within 7 days, got a new official deadline or are
-followed under "My bids" are checked for changed files in every update, the others
-every three days. Moved
-deadlines on TED are always checked for all tenders, those on ANAC when a correction is published. The limits are at the top of
+The long steps have a time limit. Tenders that fit a saved company and bids under "My bids" come first, then the
+closest deadlines. What is left waits for the next update. The first updates therefore do not have every document yet: run a few of them, or one every day.
+
+| Step | Limit | What is left |
+| --- | --- | --- |
+| Tenders on ANAC | 5 minutes | Older weeks. The newest one is always read first |
+| Collecting documents | 10 minutes | Mostly tenders of a few large, slow providers |
+| Retrying earlier problems | 2 minutes | Those that waited longest come first next time |
+| Checking buyers for changes | 5 minutes | Bids, moved deadlines and closing tenders come first |
+| Reading documents | 8 minutes after collecting | Read during the next update |
+| Preparing answers | 3 minutes | The first question about such a tender takes longer |
+
+Documents are read in the background while buyers are visited, one to four tenders at a time, depending on the free memory, and their rules are found
+at once. The log says when a person stopped an update. If one ended by itself, the next one says so and at which
+step, and leaves the documents that were open then to the end.
+
+A site that answers "too many requests" or hangs up is left alone for a while. After that, the time between two
+requests starts at 4 seconds and doubles when it complains again, up to 8 seconds.
+
+Up to twenty providers are visited at once, but never two tenders of the same provider. A site that does not
+answer from this computer is tried again after three days. Bids under "My bids" and
+tenders with a new official deadline are checked for changed files in every update, those that close within 7 days
+once a day, and the others every three days. TED is asked about every tender until 7 days after its deadline. ANAC
+tells about its own tenders when a correction is published. The limits are at the top of
 `services/daily_update.py` and `collector/batch.py`.
 
 `schedule` makes Linux run it every day through a systemd user timer. If the
@@ -82,7 +101,8 @@ saves new open tenders, one for each procedure.
 
 **ANAC** keeps the national register, where every Italian tender is published. `anac` reads the search of
 `pubblicitalegale.anticorruzione.it`, one page a second, and saves only open tenders that TED does not have.
-The first run looks back 90 days, later ones start 7 days before the newest saved notice.
+The first run looks back 90 days, later ones start 7 days before the last day that was read.
+It reads one week at a time and saves each week at once. If ANAC stops answering, the next update goes on from there.
 
 | About ANAC | What the program does |
 | --- | --- |
@@ -94,6 +114,12 @@ The first run looks back 90 days, later ones start 7 days before the newest save
 
 The search needs no login and has no robots.txt, but ANAC does not document it as a service. If it changes,
 this step fails with a message and the rest of the update goes on.
+
+**Past results and early notices.** Each update also reads who won (ANAC and TED), and market surveys and plans
+(ANAC). It takes about two minutes: first the newest days, then further back until a year is saved. Direct awards
+below the limit are left out, and private persons who won are not named. TED only names the winners of a tender with
+several lots, not who won which lot, so no price is given to one of them. The end of a contract comes from TED, or is
+calculated from the day of signing and the duration, and then says so.
 
 A tender without buyer files gets a short summary of its notice, `ted-notice.txt` or `anac-notice.txt`. It is
 removed once real files arrive. `collect` visits every buyer once, closest deadline first. `refresh` does all

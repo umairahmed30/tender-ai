@@ -1,8 +1,11 @@
 "use client";
 
-import { Crosshair, Send } from "lucide-react";
+import { Copy, Crosshair, LoaderCircle, Send, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
+import { useT } from "#i18n";
+import { announce } from "@/lib/announce";
+import { answersOf, answerText, type Asked, keepAnswer } from "@/lib/answers";
 import { post } from "@/lib/post";
 import { fileName } from "@/lib/quote";
 import type { Answer, Place, TenderDocument } from "@/lib/types";
@@ -20,12 +23,13 @@ interface Props {
   onOpen: (place: Place, byHand: boolean) => void;
 }
 
+/** The question field with the answers of this visit below it. */
 export function AskForm({ tenderId, documents, onOpen }: Props) {
+  const t = useT();
   const [text, setText] = useState("");
-  const [asked, setAsked] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [answers, setAnswers] = useState(() => answersOf(tenderId));
 
   const nameOf = (source: string) =>
     documents.find((file) => file.name === fileName(source))?.label ?? fileName(source);
@@ -33,13 +37,11 @@ export function AskForm({ tenderId, documents, onOpen }: Props) {
   async function ask(question: string) {
     if (!question || busy) return;
     setText(question);
-    setAsked(question);
     setBusy(true);
     setError("");
-    setAnswer(null);
     try {
       const found = await post<Answer>(`/api/tenders/${encodeURIComponent(tenderId)}/questions`, { question });
-      setAnswer(found);
+      setAnswers(keepAnswer(tenderId, question, found));
       const first = found.citations[0];
       if (first) onOpen(placeOf(first), false);
     } catch (problem) {
@@ -59,7 +61,7 @@ export function AskForm({ tenderId, documents, onOpen }: Props) {
         }}
       >
         <label className="sr-only" htmlFor="question">
-          Your question
+          {t("Your question")}
         </label>
         <input
           id="question"
@@ -67,51 +69,98 @@ export function AskForm({ tenderId, documents, onOpen }: Props) {
           maxLength={1000}
           required
           autoComplete="off"
-          placeholder="Ask in English or Italian"
+          placeholder={t("Ask in English or Italian")}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
         <button type="submit" className="button primary" disabled={busy}>
-          <Send aria-hidden="true" />
-          {busy ? "Searching…" : "Ask"}
+          {busy ? <LoaderCircle aria-hidden="true" data-spin="true" /> : <Send aria-hidden="true" />}
+          {busy ? t("Searching…") : t("Ask")}
         </button>
       </form>
-      {!asked && (
-        <ul className="examples" aria-label="Examples">
+      {!answers.length && !busy && (
+        <ul className="examples" aria-label={t("Examples")}>
           {EXAMPLES.map((example) => (
             <li key={example}>
-              <button type="button" onClick={() => void ask(example)}>
-                {example}
+              <button type="button" onClick={() => void ask(t(example))}>
+                {t(example)}
               </button>
             </li>
           ))}
         </ul>
       )}
+      {/* Only the newest answer is read aloud. */}
       <div aria-live="polite">
         {error && <p className="error">{error}</p>}
-        {busy && <p className="hint">Reading the documents…</p>}
-        {answer && (
-          <div className="answer-panel">
-            <h2>{asked}</h2>
-            {answer.low_confidence && <span className="tag moved">Not sure</span>}
-            <p className="answer-text">{answer.answer}</p>
-            {answer.citations.length > 0 && (
-              <ul className="citation-list">
-                {answer.citations.map((citation, index) => (
-                  <li key={index} className="citation">
-                    <button type="button" className="cite" onClick={() => onOpen(placeOf(citation), true)}>
-                      <Crosshair aria-hidden="true" />
-                      <span>{nameOf(citation.source)}</span> p. {citation.page}
-                    </button>
-                    <blockquote lang="it">{citation.excerpt}</blockquote>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+        {busy && <p className="hint">{t("Reading the documents…")}</p>}
+        {answers[0] && <AnswerPanel key={answers[0].id} item={answers[0]} nameOf={nameOf} onOpen={onOpen} />}
       </div>
+      {answers.length > 1 && (
+        <section className="earlier">
+          <h2 className="eyebrow">{t("Earlier questions")}</h2>
+          {answers.slice(1).map((item) => (
+            <AnswerPanel key={item.id} item={item} nameOf={nameOf} onOpen={onOpen} />
+          ))}
+        </section>
+      )}
     </>
+  );
+}
+
+interface PanelProps {
+  item: Asked;
+  nameOf: (source: string) => string;
+  onOpen: Props["onOpen"];
+}
+
+function AnswerPanel({ item, nameOf, onOpen }: PanelProps) {
+  const t = useT();
+  const { question, answer } = item;
+  const [failed, setFailed] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(answerText(t, item, nameOf));
+      setFailed(false);
+      announce(t("Answer copied with its sources"));
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  return (
+    <article className="answer-panel">
+      <h3>{question}</h3>
+      {answer.low_confidence && (
+        <span className="tag moved">
+          <TriangleAlert aria-hidden="true" />
+          {t("Not sure")}
+        </span>
+      )}
+      <p className="answer-text">{t(answer.answer)}</p>
+      {answer.citations.length > 0 && (
+        <ul className="citation-list">
+          {answer.citations.map((citation, index) => (
+            <li key={index} className="citation">
+              <button type="button" className="cite" onClick={() => onOpen(placeOf(citation), true)}>
+                <Crosshair aria-hidden="true" />
+                <span>{nameOf(citation.source)}</span> {t("p. {0}", citation.page)}
+              </button>
+              <blockquote lang="it">{citation.excerpt}</blockquote>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" className="button copy-answer" onClick={copy}>
+        <Copy aria-hidden="true" />
+        {t("Copy answer")}
+      </button>
+      {failed && (
+        <p className="error" role="alert">
+          {t("The browser did not allow copying. Select the text and copy it yourself.")}
+        </p>
+      )}
+    </article>
   );
 }
 

@@ -13,6 +13,7 @@ from urllib.robotparser import RobotFileParser
 from zipfile import ZipFile
 
 import requests
+from urllib3.exceptions import ProtocolError
 
 from tender_ai.collector import batch, by_hand, crawler, file_choice, site_rules
 from tender_ai.collector.portals import lazio
@@ -46,6 +47,74 @@ class CollectionTests(unittest.TestCase):
         self.addCleanup(no_rules.stop)
         self.addCleanup(site_rules._RULES.clear)
 
+    def test_a_site_that_hangs_up_is_visited_more_slowly(self):
+        address = [(0, 0, 0, "", ("93.184.216.34", 443))]
+        hung_up = requests.ConnectionError(ProtocolError("Connection aborted."))
+        clock, starts = [100.0], []
+
+        def sleep(seconds):
+            clock[0] += seconds
+
+        def visit(*answers):
+            answers = iter(answers)
+
+            def get(*_args, **_options):
+                starts.append(clock[0])
+                answer = next(answers)
+                if isinstance(answer, Exception):
+                    raise answer
+                return answer
+
+            session = requests.Session()
+            with patch.object(session, "get", get), crawler.public_get(session, PAGE, {}) as reply:
+                return reply.status_code
+
+        with (
+            patch.object(crawler, "_BUSY", {}),
+            patch.object(crawler, "_SLOWED", {}),
+            patch.object(crawler, "_SILENT", {}),
+            patch.object(crawler, "_HUNG_UP", {}),
+            patch.object(crawler.socket, "getaddrinfo", return_value=address),
+            patch.object(crawler.time, "monotonic", side_effect=lambda: clock[0]),
+            patch.object(crawler.time, "sleep", side_effect=sleep),
+        ):
+            self.assertEqual(visit(hung_up, response(PAGE, b"ok")), 200)
+            self.assertEqual(starts, [100, 130])
+            visit(response(PAGE, b"ok"))
+            self.assertEqual(starts[-1], 134)
+            # It hangs up again, so the time between two requests grows, up to a limit.
+            for _ in range(crawler.HANG_UPS):
+                with self.assertRaises(requests.ConnectionError):
+                    visit(hung_up, hung_up)
+            self.assertEqual(set(crawler._SLOWED.values()), {crawler.MAX_INTERVAL})
+            asked = len(starts)
+            with self.assertRaises(crawler.Unreachable):
+                visit(response(PAGE, b"ok"))
+            self.assertEqual(len(starts), asked)
+            # Another problem, such as a bad certificate, is not tried again.
+            crawler._SILENT.clear()
+            with self.assertRaises(requests.exceptions.SSLError):
+                visit(requests.exceptions.SSLError("bad certificate"))
+
+    def test_only_web_ports_of_public_addresses_are_opened(self):
+        def visit(url, ip="93.184.216.34"):
+            session = requests.Session()
+            with (
+                patch.object(crawler.socket, "getaddrinfo", return_value=[(0, 0, 0, "", (ip, 443))]),
+                patch.object(session, "get", return_value=response(url, b"ok")),
+                crawler.public_get(session, url, {}) as reply,
+            ):
+                return reply.status_code
+
+        for port in ("", ":443", ":442", ":9191"):
+            self.assertEqual(visit(f"https://buyer.example{port}/gara"), 200)
+            for ip in ("127.0.0.1", "192.168.1.5", "169.254.169.254"):
+                with self.assertRaisesRegex(ValueError, "not public"):
+                    visit(f"https://buyer.example{port}/gara", ip)
+        for port in (22, 5432, 8000):
+            with self.assertRaisesRegex(ValueError, "Invalid"):
+                visit(f"https://buyer.example:{port}/gara")
+
     def test_too_many_requests_waits_and_slows_the_provider(self):
         busy = response(PAGE, b"", status=429)
         busy.headers["Retry-After"] = "7"
@@ -66,6 +135,7 @@ class CollectionTests(unittest.TestCase):
 
         with (
             patch.object(crawler, "_BUSY", {}),
+            patch.object(crawler, "_SLOWED", {}),
             patch.object(crawler.socket, "getaddrinfo", return_value=address),
             patch.object(crawler.time, "monotonic", side_effect=lambda: clock[0]),
             patch.object(crawler.time, "sleep", side_effect=sleep),
@@ -345,6 +415,15 @@ class CollectionTests(unittest.TestCase):
         self.assertIsNone(found["1-2026"])
         self.assertEqual(found["3-2026"], {"tender": "3-2026"})
         self.assertEqual(list(batch.collect_many([], visit)), [])
+        # The ones that matter most go first, also before other tenders of their provider.
+        with patch.object(batch, "SITES_AT_ONCE", 1):
+            chosen = rows[-1][0]
+            found = list(batch.collect_many(rows, lambda tid, *_: tid, first={chosen}))
+        self.assertEqual(found[0], (chosen, chosen))
+        # When the time is over, visits that run are finished and no new one starts.
+        clock = iter([0, 0, *[100] * 50])
+        with patch.object(batch.time, "monotonic", lambda: next(clock)):
+            self.assertLess(len(list(batch.collect_many(rows, lambda tid, *_: tid, limit=10))), len(rows))
         broken = [("9-2026", json.dumps({"buyer_pages": ["https://[broken"]}), None)]
         self.assertEqual(list(batch.collect_many(broken, lambda tid, *_: tid)), [("9-2026", "9-2026")])
 

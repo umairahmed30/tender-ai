@@ -120,6 +120,7 @@ def extract_selected(
     remaining_files = 50
 
     def extract(archive, key, depth):
+        """Yield the useful files of one ZIP. A ZIP inside it is opened too, but only one level deep."""
         nonlocal remaining_bytes, remaining_files
         selected = []
 

@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
-
 import { FilesView } from "@/components/review/files-view";
+import { TenderProblem } from "@/components/tenders/tender-problem";
+import { pageTitle } from "@/lib/i18n/server";
 import { loadTender } from "@/lib/tender";
 
-export const metadata: Metadata = { title: "Files" };
+export const generateMetadata = pageTitle("Files");
 
+/** The documents of a tender, and where to add more. */
 export default async function FilesPage({ params }: PageProps<"/tenders/[id]/files">) {
   const result = await loadTender(params);
-  return "error" in result ? null : <FilesView tender={result.data} />;
+  if ("error" in result) return <TenderProblem message={result.error.message} />;
+  return <FilesView tender={result.data} />;
 }

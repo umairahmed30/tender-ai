@@ -3,6 +3,7 @@
 import { Upload } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { useT } from "#i18n";
 import { call } from "@/lib/post";
 import type { UploadResult } from "@/lib/types";
 
@@ -19,6 +20,7 @@ interface Props {
 
 /** A place to drop or choose the documents of one tender. */
 export function DropFiles({ tenderId, small = false, onStart, onDone }: Props) {
+  const t = useT();
   const picker = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState("");
   const [over, setOver] = useState(false);
@@ -28,9 +30,9 @@ export function DropFiles({ tenderId, small = false, onStart, onDone }: Props) {
     const result: UploadResult = { saved: [], notes: [] };
     onStart?.();
     for (const [index, file] of files.entries()) {
-      setBusy(files.length > 1 ? `Adding file ${index + 1} of ${files.length}…` : `Adding ${file.name}…`);
+      setBusy(files.length > 1 ? t("Adding file {0} of {1}…", index + 1, files.length) : t("Adding {0}…", file.name));
       try {
-        if (file.size > MAX_SIZE) throw new Error(`${file.name} is larger than 100 MB.`);
+        if (file.size > MAX_SIZE) throw new Error(t("{0} is larger than 100 MB.", file.name));
         const address = `/api/tenders/${encodeURIComponent(tenderId)}/documents`;
         const { saved, notes } = await call<UploadResult>(`${address}?name=${encodeURIComponent(file.name)}`, {
           method: "POST",
@@ -65,12 +67,12 @@ export function DropFiles({ tenderId, small = false, onStart, onDone }: Props) {
     >
       <button type="button" className="button" disabled={Boolean(busy)} onClick={() => picker.current?.click()}>
         <Upload aria-hidden="true" />
-        {busy || (small ? "Add files" : "Add documents")}
+        {busy || (small ? t("Add files") : t("Add documents"))}
       </button>
       <p className="hint">
         {small
-          ? "or drop them here"
-          : "Drop files here or choose them: PDF, Word, Excel, .p7m or ZIP, up to 100 MB each."}
+          ? t("or drop them here")
+          : t("Drop files here or choose them: PDF, Word, Excel, .p7m or ZIP, up to 100 MB each.")}
       </p>
       <input
         ref={picker}
@@ -78,7 +80,7 @@ export function DropFiles({ tenderId, small = false, onStart, onDone }: Props) {
         multiple
         hidden
         accept={TYPES}
-        aria-label="Documents to add"
+        aria-label={t("Documents to add")}
         onChange={(event) => {
           const files = [...(event.target.files ?? [])];
           event.target.value = "";

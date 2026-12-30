@@ -30,6 +30,8 @@ def configured():
 
 
 class Client:
+    """Talk to an LLM service that understands the OpenAI format. Its answers are cached on disk."""
+
     def __init__(self, *, post=None, cache=None, sleep=time.sleep):
         self.model = os.getenv("TENDER_LLM_MODEL", "")
         self.url = os.getenv("TENDER_LLM_BASE_URL", DEFAULT_URL).rstrip("/")
@@ -38,6 +40,7 @@ class Client:
         self._format, self._temperature = 0, True
 
     def _send(self, body):
+        """Send one request. Short problems are tried again, with a longer pause each time."""
         import requests
 
         post = self._post or requests.post
@@ -64,6 +67,7 @@ class Client:
         raise AssertionError  # pragma: no cover
 
     def _body(self, system, user, schema):
+        """Build the request. Services differ in how strictly they can be told the form of the answer."""
         body = {
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
